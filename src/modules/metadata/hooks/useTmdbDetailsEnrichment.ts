@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { mapWithConcurrency } from '@/shared/lib/concurrency';
 import { notify } from '@/shared/notifications/useNotificationStore';
 import { getErrorMessage } from '@/shared/lib/error';
 import { TMDB_RATING_OFF, type TmdbRatingLookup } from '@/shared/lib/rating';
@@ -99,4 +100,90 @@ export function useTmdbDetailEnrichment(
       voteCount: query.data.voteCount,
     },
   };
+}
+
+/**
+ * Gently warm TMDB detail lookups (including official trailer keys) for a
+ * small set of visible recommendation titles so clicking another card starts
+ * its trailer immediately instead of waiting on cold sequential TMDB requests.
+ */
+export function usePrefetchTmdbDetailEnrichment(
+  mediaType: 'movie' | 'tv',
+  lookups: readonly TmdbDetailLookup[],
+  enabled = true,
+): void {
+  const queryClient = useQueryClient();
+  const tmdb = useTmdbLookupSettings();
+  const scopeKey = lookups
+    .map(
+      (lookup) =>
+        `${tmdbTitleKey(lookup.title.trim())}:${lookup.year ?? ''}:${lookup.tmdbId ?? ''}`,
+    )
+    .join('|');
+
+  useEffect(() => {
+    if (!enabled || !tmdb.enabled || lookups.length === 0) return;
+    let cancelled = false;
+    const targets = lookups
+      .map((lookup) => ({
+        title: lookup.title.trim(),
+        year: lookup.year ?? null,
+        tmdbId: lookup.tmdbId ?? null,
+      }))
+      .filter((lookup) => lookup.title.length > 0);
+    if (targets.length === 0) return;
+
+    // Wait briefly so the initial selected card and startup paint take priority.
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      void mapWithConcurrency(targets, 2, async ({ title, year, tmdbId }) => {
+        if (cancelled) return;
+        const queryKey = queryKeys.tmdbTitleDetails(
+          mediaType,
+          tmdbTitleKey(title),
+          year,
+          tmdbId,
+          tmdb.options.language,
+          tmdb.options.includeAdult,
+          tmdb.options.imageSize,
+        );
+        if (queryClient.getQueryData(queryKey) !== undefined) return;
+        await queryClient
+          .prefetchQuery({
+            queryKey,
+            staleTime: DETAILS_STALE_TIME,
+            queryFn: async () => {
+              const match = await fetchTmdbTitleMatch(
+                queryClient,
+                tmdb.apiKey,
+                { mediaType, title, year, tmdbId },
+                tmdb.options,
+              );
+              return match
+                ? fetchTmdbDetails(queryClient, tmdb.apiKey, mediaType, match.id, tmdb.options)
+                : null;
+            },
+          })
+          .catch(() => undefined);
+      });
+    }, 600);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+    // `scopeKey` captures the normalized lookup tuples so parent array identity
+    // changes do not restart background prefetching.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    enabled,
+    mediaType,
+    queryClient,
+    scopeKey,
+    tmdb.apiKey,
+    tmdb.enabled,
+    tmdb.options.imageSize,
+    tmdb.options.includeAdult,
+    tmdb.options.language,
+  ]);
 }

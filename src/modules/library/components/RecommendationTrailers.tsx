@@ -1,8 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Play } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { LoaderCircle, Play } from 'lucide-react';
 import { parseMediaDisplayTitle } from '@/modules/catalog/public/lib/titleParser';
 import type { MediaItem } from '@/modules/catalog/public/model/media';
-import { useTmdbDetailEnrichment } from '@/modules/metadata/public/hooks/useTmdbDetailsEnrichment';
+import {
+  usePrefetchTmdbDetailEnrichment,
+  useTmdbDetailEnrichment,
+} from '@/modules/metadata/public/hooks/useTmdbDetailsEnrichment';
 import { useSettingsStore } from '@/modules/settings/public/store/useSettingsStore';
 import { desktopApi } from '@/platform/desktop';
 import { tauriApi } from '@/platform/tauri';
@@ -12,6 +15,7 @@ import styles from './RecommendationTrailers.module.css';
 
 const YOUTUBE_EMBED = 'https://www.youtube-nocookie.com/embed/';
 const VISIBLE_THRESHOLD = 0.51;
+const PREFETCH_LIMIT = 8;
 
 interface RecommendationTrailersProps {
   items: MediaItem[];
@@ -49,11 +53,25 @@ export function RecommendationTrailers({
     autoplayChoice ??
     (motionPreference === 'full' || (motionPreference === 'system' && !systemReducedMotion));
   const selected = items.find((item) => item.id === selectedId) ?? items[0];
+  const prefetchLookups = useMemo(
+    () =>
+      items
+        .slice(0, PREFETCH_LIMIT)
+        .filter((item) => item.id !== selected?.id)
+        .map((item) => {
+          const { cleanTitle, releaseYear } = parseMediaDisplayTitle(item.title, item.year);
+          return {
+            title: cleanTitle || item.title,
+            year: releaseYear ? Number(releaseYear) : null,
+          };
+        }),
+    [items, selected?.id],
+  );
+  usePrefetchTmdbDetailEnrichment('tv', prefetchLookups, !suspended && items.length > 1);
   if (!selected) return null;
 
   return children(
     <TrailerFeature
-      key={selected.id}
       item={selected}
       autoplay={autoplay}
       suspended={suspended}
@@ -84,11 +102,24 @@ function TrailerFeature({
   const { t } = useI18n();
   const stage = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  const [prevItemId, setPrevItemId] = useState(item.id);
   const [isVisible, setIsVisible] = useState(false);
   const [documentVisible, setDocumentVisible] = useState(() => !document.hidden);
   const [mode, setMode] = useState<'auto' | 'manual' | 'closed'>('auto');
   const [endpoint, setEndpoint] = useState<string>();
   const [embedFailed, setEmbedFailed] = useState(false);
+  // On desktop, keep the first mounted trailer iframe alive across switches
+  // and swap videos via `nexitv:load` so WebKitGTK does not block the UI
+  // tearing down and recreating GStreamer pipelines on every click.
+  const [warmVideoId, setWarmVideoId] = useState<string | null>(null);
+  const lastSentVideoRef = useRef<string | null>(null);
+
+  if (prevItemId !== item.id) {
+    setPrevItemId(item.id);
+    setMode('auto');
+    setEmbedFailed(false);
+  }
+
   const desktop = desktopApi.isDesktop();
   const { cleanTitle, releaseYear } = parseMediaDisplayTitle(item.title, item.year);
   const title = cleanTitle || item.title;
@@ -134,9 +165,19 @@ function TrailerFeature({
     !suspended &&
     documentVisible &&
     (isVisible || (mode === 'manual' && typeof IntersectionObserver === 'undefined'));
-  const wantsPlayback = Boolean(
-    videoId && canPlay && (mode === 'manual' || (autoplay && mode === 'auto')),
+  const playbackAllowed = canPlay && (mode === 'manual' || (autoplay && mode === 'auto'));
+  const wantsPlayback = Boolean(videoId && playbackAllowed);
+  const waitingForTrailer = Boolean(
+    desktop && playbackAllowed && !embedFailed && !videoId && rating.status === 'pending',
   );
+
+  // Sync warm desktop iframe lifecycle without tearing it down between switches.
+  if (!desktop || !playbackAllowed || embedFailed || (!videoId && !waitingForTrailer)) {
+    if (warmVideoId !== null) setWarmVideoId(null);
+  } else if (endpoint && videoId && warmVideoId === null) {
+    setWarmVideoId(videoId);
+  }
+
   useEffect(() => {
     if (!desktop || !wantsPlayback || endpoint || embedFailed) return;
     let active = true;
@@ -152,15 +193,57 @@ function TrailerFeature({
       active = false;
     };
   }, [desktop, wantsPlayback, endpoint, embedFailed]);
-  const embedUrl =
-    videoId && wantsPlayback
-      ? desktop
-        ? endpoint && `${endpoint}${videoId}`
-        : `${YOUTUBE_EMBED}${videoId}?autoplay=1&mute=1&playsinline=1`
+
+  const desktopFrameSrc =
+    desktop && endpoint && warmVideoId ? `${endpoint}${warmVideoId}` : undefined;
+  const webEmbedUrl =
+    !desktop && videoId && wantsPlayback
+      ? `${YOUTUBE_EMBED}${videoId}?autoplay=1&mute=1&playsinline=1`
       : undefined;
+  const frameSrc = embedFailed ? undefined : desktop ? desktopFrameSrc : webEmbedUrl;
+  const playerVisible = Boolean(frameSrc && videoId && wantsPlayback);
+
+  const syncFramePlayback = () => {
+    if (!desktop || !desktopFrameSrc) return;
+    const target = frame.current?.contentWindow;
+    if (!target) return;
+    const origin = new URL(desktopFrameSrc).origin;
+    if (waitingForTrailer) {
+      target.postMessage({ type: 'nexitv:pause' }, origin);
+      lastSentVideoRef.current = '__paused__';
+    } else if (videoId && videoId !== warmVideoId) {
+      target.postMessage({ type: 'nexitv:load', id: videoId }, origin);
+      lastSentVideoRef.current = videoId;
+    }
+  };
+
   useEffect(() => {
-    if (!desktop || !embedUrl) return;
-    const origin = new URL(embedUrl).origin;
+    if (!desktop || !desktopFrameSrc) {
+      lastSentVideoRef.current = null;
+      return;
+    }
+    if (lastSentVideoRef.current === null) {
+      lastSentVideoRef.current = warmVideoId;
+    }
+    const target = frame.current?.contentWindow;
+    if (!target) return;
+    const origin = new URL(desktopFrameSrc).origin;
+    if (waitingForTrailer) {
+      if (lastSentVideoRef.current !== '__paused__') {
+        target.postMessage({ type: 'nexitv:pause' }, origin);
+        lastSentVideoRef.current = '__paused__';
+      }
+      return;
+    }
+    if (videoId && videoId !== lastSentVideoRef.current) {
+      target.postMessage({ type: 'nexitv:load', id: videoId }, origin);
+      lastSentVideoRef.current = videoId;
+    }
+  }, [desktop, desktopFrameSrc, warmVideoId, videoId, waitingForTrailer]);
+
+  useEffect(() => {
+    if (!desktop || !desktopFrameSrc) return;
+    const origin = new URL(desktopFrameSrc).origin;
     const onPlayerMessage = (event: MessageEvent) => {
       const source = frame.current?.contentWindow;
       if (!source || event.origin !== origin || event.source !== source) return;
@@ -170,11 +253,11 @@ function TrailerFeature({
     };
     window.addEventListener('message', onPlayerMessage);
     return () => window.removeEventListener('message', onPlayerMessage);
-  }, [desktop, embedUrl, mode]);
-  const playerUrl = embedFailed ? undefined : embedUrl;
+  }, [desktop, desktopFrameSrc, mode]);
+
   const backdrop = details?.backdropUrl;
   const art = backdrop || details?.posterUrl || item.posterUrl;
-  const showFullBackdrop = fullWidth && !playerUrl && Boolean(backdrop);
+  const showFullBackdrop = fullWidth && !playerVisible && Boolean(backdrop);
   const summary = details?.overview || item.description;
   const year = details?.releaseYear ?? releaseYear;
   const metadata = [year, trailer && t(isTeaser ? 'Teaser' : 'Trailer')]
@@ -193,7 +276,7 @@ function TrailerFeature({
     >
       <div className={styles.feature}>
         <div className={styles.details}>
-          {fullWidth && playerUrl && backdrop && (
+          {fullWidth && playerVisible && backdrop && (
             <img className={styles.detailsBackdrop} src={backdrop} alt="" loading="lazy" />
           )}
           <h3>{title}</h3>
@@ -204,7 +287,7 @@ function TrailerFeature({
           )}
           {embedFailed && <p className={styles.status}>{t('Inline playback is unavailable')}</p>}
           <div className={styles.actions}>
-            {playerUrl ? (
+            {playerVisible ? (
               <Button size="sm" onClick={() => setMode('closed')}>
                 Close trailer
               </Button>
@@ -242,7 +325,7 @@ function TrailerFeature({
               />
               {t('Autoplay trailers')}
             </label>
-            {playerUrl && (
+            {playerVisible && (
               <Button size="sm" variant="ghost" onClick={openExternally}>
                 Open on YouTube
               </Button>
@@ -253,26 +336,33 @@ function TrailerFeature({
           className={showFullBackdrop ? `${styles.stage} ${styles.backdropStage}` : styles.stage}
           ref={stage}
         >
-          {playerUrl ? (
+          {!playerVisible && art && (
+            <img
+              key={art}
+              src={art}
+              alt=""
+              loading="lazy"
+              className={backdrop ? styles.backdrop : styles.poster}
+            />
+          )}
+          {waitingForTrailer && (
+            <div className={styles.stageLoading} aria-busy="true">
+              <LoaderCircle size={24} className={styles.stageSpinner} aria-hidden="true" />
+            </div>
+          )}
+          {frameSrc && (
             <iframe
               ref={frame}
+              className={playerVisible ? undefined : styles.stageFrameHidden}
               title={t('Trailer for {title}', { title })}
-              src={playerUrl}
+              src={frameSrc}
+              data-video-id={videoId ?? ''}
+              onLoad={syncFramePlayback}
               referrerPolicy="strict-origin-when-cross-origin"
               sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
               allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
               allowFullScreen
             />
-          ) : (
-            art && (
-              <img
-                key={art}
-                src={art}
-                alt=""
-                loading="lazy"
-                className={backdrop ? styles.backdrop : styles.poster}
-              />
-            )
           )}
         </div>
       </div>
