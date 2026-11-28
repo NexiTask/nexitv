@@ -160,6 +160,7 @@ export const DE_MESSAGES: Record<string, string> = {
   'Search channels...': 'Kanäle durchsuchen...',
   'Search settings...': 'Einstellungen durchsuchen...',
   'Search settings': 'Einstellungen durchsuchen',
+  'Turn on Coming Up to show this row.': 'Schalten Sie Coming Up ein, um diese Zeile anzuzeigen.',
   'Advanced settings': 'Erweiterte Einstellungen',
   'In Advanced settings': 'In den erweiterten Einstellungen',
   'Showing Advanced settings for this page.':

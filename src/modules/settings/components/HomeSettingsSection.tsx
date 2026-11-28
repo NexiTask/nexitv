@@ -22,6 +22,8 @@ export function HomeSettingsSection() {
   const homeSections = useSettingsStore((state) => state.homeSections);
   const recommendationsEnabled = useSettingsStore((state) => state.recommendationsEnabled);
   const recommendationsHomeLimit = useSettingsStore((state) => state.recommendationsHomeLimit);
+  const upcomingEnabled = useSettingsStore((state) => state.upcomingEnabled);
+  const upcomingHomeEnabled = useSettingsStore((state) => state.upcomingHomeEnabled);
   const updateSetting = useSettingsStore((state) => state.updateSetting);
 
   const toggleSection = (id: HomeSectionId) => {
@@ -51,9 +53,7 @@ export function HomeSettingsSection() {
               key={section.id}
               title={label}
               description={
-                isUpcoming
-                  ? 'Shown or hidden by the "Show on Home" setting under Coming Up.'
-                  : undefined
+                isUpcoming && !upcomingEnabled ? 'Turn on Coming Up to show this row.' : undefined
               }
             >
               <div style={rowControlsStyle}>
@@ -75,7 +75,16 @@ export function HomeSettingsSection() {
                 >
                   <ChevronDown size={15} />
                 </SettingsButton>
-                {!isUpcoming && (
+                {/* Coming Up's row follows its own "Show on Home" setting, so the
+                    toggle here and the one under Coming Up stay the same switch. */}
+                {isUpcoming ? (
+                  <SettingsToggle
+                    label="Show Coming Up on Home"
+                    checked={upcomingEnabled && upcomingHomeEnabled}
+                    disabled={!upcomingEnabled}
+                    onChange={(checked) => updateSetting('upcomingHomeEnabled', checked)}
+                  />
+                ) : (
                   <SettingsToggle
                     label={t('Show {section}', { section: t(label) })}
                     checked={section.enabled}

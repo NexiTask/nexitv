@@ -155,6 +155,7 @@ export const PL_MESSAGES: Record<string, string> = {
   'Search channels...': 'Wyszukaj kanały...',
   'Search settings...': 'Ustawienia wyszukiwania...',
   'Search settings': 'Ustawienia wyszukiwania',
+  'Turn on Coming Up to show this row.': 'Włącz Coming Up, aby pokazać ten wiersz.',
   'Advanced settings': 'Ustawienia zaawansowane',
   'In Advanced settings': 'W ustawieniach zaawansowanych',
   'Showing Advanced settings for this page.': 'Ustawienia zaawansowane są widoczne na tej stronie.',
