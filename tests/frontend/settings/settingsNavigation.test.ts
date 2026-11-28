@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   filterSettingsSections,
+  isAdvancedSettingsSection,
+  searchSettingsSections,
+  settingsSectionHasAdvancedOptions,
   resolveSettingsSectionId,
   SETTINGS_SECTIONS,
 } from '@/modules/settings/lib/settingsNavigation';
@@ -29,5 +32,53 @@ describe('settings navigation search', () => {
     expect(resolveSettingsSectionId('recording')).toBe('storage');
     expect(resolveSettingsSectionId('downloads')).toBe('storage');
     expect(resolveSettingsSectionId('m3u-editor')).toBe('sources');
+  });
+});
+
+describe('simple and advanced settings tiers', () => {
+  it('keeps everyday sections in simple mode and the rest behind Advanced settings', () => {
+    const essential = SETTINGS_SECTIONS.filter((item) => item.tier === 'essential').map(
+      (item) => item.id,
+    );
+    expect(essential).toEqual([
+      'sources',
+      'library-metadata',
+      'general',
+      'appearance',
+      'notifications',
+      'storage',
+      'playback',
+      'subtitles-audio',
+      'about',
+    ]);
+    expect(isAdvancedSettingsSection('coming-up')).toBe(true);
+    expect(isAdvancedSettingsSection('developer')).toBe(true);
+    expect(isAdvancedSettingsSection('library-metadata')).toBe(false);
+    expect(settingsSectionHasAdvancedOptions('playback')).toBe(true);
+    expect(settingsSectionHasAdvancedOptions('notifications')).toBe(false);
+  });
+
+  it('finds hidden options and marks them as advanced matches', () => {
+    expect(searchSettingsSections('HDR')).toEqual([
+      expect.objectContaining({
+        item: expect.objectContaining({ id: 'playback' }),
+        advanced: true,
+      }),
+    ]);
+    expect(searchSettingsSections('autoplay')).toEqual([
+      expect.objectContaining({
+        item: expect.objectContaining({ id: 'playback' }),
+        advanced: false,
+      }),
+    ]);
+    expect(searchSettingsSections('imdb')).toEqual([
+      expect.objectContaining({
+        item: expect.objectContaining({ id: 'library-metadata' }),
+        advanced: false,
+      }),
+    ]);
+    expect(searchSettingsSections('backup')).toEqual([
+      expect.objectContaining({ item: expect.objectContaining({ id: 'config' }), advanced: true }),
+    ]);
   });
 });

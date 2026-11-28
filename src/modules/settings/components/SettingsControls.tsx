@@ -1,6 +1,7 @@
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { useI18n } from '@/shared/i18n/i18n';
+import { useShowAdvancedSettings } from '../lib/settingsAdvancedContext';
 import styles from './SettingsControls.module.css';
 
 export function SettingsPageContent({ children }: { children: ReactNode }) {
@@ -12,6 +13,8 @@ interface SettingsGroupProps {
   description?: string | undefined;
   children: ReactNode;
   danger?: boolean | undefined;
+  /** Only shown while Advanced settings is on. */
+  advanced?: boolean | undefined;
 }
 
 export function SettingsGroup({
@@ -19,8 +22,11 @@ export function SettingsGroup({
   description,
   children,
   danger = false,
+  advanced = false,
 }: SettingsGroupProps) {
   const { t } = useI18n();
+  const showAdvanced = useShowAdvancedSettings();
+  if (advanced && !showAdvanced) return null;
   return (
     <section className={`${styles.group} ${danger ? styles.groupDanger : ''}`}>
       <header className={styles.groupHeader}>
@@ -39,6 +45,8 @@ interface SettingsRowProps {
   disabled?: boolean | undefined;
   alignStart?: boolean | undefined;
   wideControl?: boolean | undefined;
+  /** Only shown while Advanced settings is on. */
+  advanced?: boolean | undefined;
 }
 
 export function SettingsRow({
@@ -48,8 +56,11 @@ export function SettingsRow({
   disabled = false,
   alignStart = false,
   wideControl = false,
+  advanced = false,
 }: SettingsRowProps) {
   const { t } = useI18n();
+  const showAdvanced = useShowAdvancedSettings();
+  if (advanced && !showAdvanced) return null;
   return (
     <div
       className={`${styles.row} ${disabled ? styles.rowDisabled : ''} ${alignStart ? styles.rowAlignStart : ''} ${wideControl ? styles.rowWideControl : ''}`}

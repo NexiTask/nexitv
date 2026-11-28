@@ -105,6 +105,12 @@
   padding-bottom: var(--space-4);
 }
 
+.footer {
+  flex-shrink: 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
 .navItem {
   width: 100%;
   min-height: var(--control-height-md);

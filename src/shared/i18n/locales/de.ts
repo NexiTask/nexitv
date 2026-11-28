@@ -160,6 +160,16 @@ export const DE_MESSAGES: Record<string, string> = {
   'Search channels...': 'Kanäle durchsuchen...',
   'Search settings...': 'Einstellungen durchsuchen...',
   'Search settings': 'Einstellungen durchsuchen',
+  'Advanced settings': 'Erweiterte Einstellungen',
+  'Showing every option': 'Alle Optionen werden angezeigt',
+  'Showing everyday options': 'Nur die wichtigsten Optionen',
+  'In Advanced settings': 'In den erweiterten Einstellungen',
+  'Showing Advanced settings for this page.':
+    'Erweiterte Einstellungen werden für diese Seite angezeigt.',
+  'Keep Advanced settings on': 'Erweiterte Einstellungen eingeschaltet lassen',
+  'More options are available in Advanced settings.':
+    'Weitere Optionen gibt es in den erweiterten Einstellungen.',
+  'Show advanced settings': 'Erweiterte Einstellungen anzeigen',
   'Search messages and details': 'Nachrichten und Details durchsuchen',
   'Search diagnostic logs': 'Diagnoseprotokolle durchsuchen',
   'TMDB poster quality': 'TMDB-Posterqualität',

@@ -43,6 +43,7 @@ export function GeneralSettingsSection() {
       </SettingsGroup>
 
       <SettingsGroup
+        advanced
         title="Window & Navigation"
         description="Control desktop window behavior and sidebar display."
       >

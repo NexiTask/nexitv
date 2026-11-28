@@ -64,14 +64,22 @@ export function SubtitleAudioSettingsSection() {
             }
           />
         </SettingsRow>
-        <SettingsRow title="Subtitle Font" description="Font family name available on this system.">
+        <SettingsRow
+          advanced
+          title="Subtitle Font"
+          description="Font family name available on this system."
+        >
           <SettingsInput
             aria-label="Subtitle font"
             value={settings.subtitleFontFamily}
             onChange={(event) => settings.updateSetting('subtitleFontFamily', event.target.value)}
           />
         </SettingsRow>
-        <SettingsRow title="Subtitle Opacity" description="Transparency applied to subtitle text.">
+        <SettingsRow
+          advanced
+          title="Subtitle Opacity"
+          description="Transparency applied to subtitle text."
+        >
           <SettingsRange
             aria-label="Subtitle opacity"
             min={0}
@@ -84,6 +92,7 @@ export function SubtitleAudioSettingsSection() {
           />
         </SettingsRow>
         <SettingsRow
+          advanced
           title="Subtitle Border"
           description="Thickness of the outline around subtitle text."
         >
@@ -99,6 +108,7 @@ export function SubtitleAudioSettingsSection() {
           />
         </SettingsRow>
         <SettingsRow
+          advanced
           title="Subtitle Shadow"
           description="Offset of the subtitle drop shadow for readability."
         >
@@ -115,7 +125,11 @@ export function SubtitleAudioSettingsSection() {
         </SettingsRow>
       </SettingsGroup>
 
-      <SettingsGroup title="Audio" description="Audio synchronization settings applied globally.">
+      <SettingsGroup
+        advanced
+        title="Audio"
+        description="Audio synchronization settings applied globally."
+      >
         <SettingsRow
           title="Audio Delay"
           description="Shift audio relative to video when a source is out of sync."

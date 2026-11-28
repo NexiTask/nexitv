@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import {
   migrateSettingsState,
   normalizeHiddenKeywords,
+  SETTINGS_SNAPSHOT_KEYS,
   useSettingsStore,
 } from '@/modules/settings/store/useSettingsStore';
 import { useCatalogCategorySelection } from '@/modules/catalog/hooks/useCatalogCategorySelection';
@@ -72,6 +73,20 @@ describe('settings store', () => {
     expect(useSettingsStore.getState().themePreference).toBe('light');
     useSettingsStore.getState().resetSettings();
     expect(useSettingsStore.getState().themePreference).toBe('dark');
+  });
+
+  it('remembers the Advanced settings view locally but leaves it out of exports', () => {
+    expect(useSettingsStore.getState().showAdvancedSettings).toBe(false);
+    useSettingsStore.getState().updateSetting('showAdvancedSettings', true);
+    const persisted = JSON.parse(localStorage.getItem('iptv-settings-storage') ?? '{}') as {
+      state?: { showAdvancedSettings?: boolean };
+    };
+    expect(persisted.state?.showAdvancedSettings).toBe(true);
+    expect(migrateSettingsState({ showAdvancedSettings: true }).showAdvancedSettings).toBe(true);
+    expect(migrateSettingsState({ showAdvancedSettings: 'yes' }).showAdvancedSettings).toBe(false);
+    expect(SETTINGS_SNAPSHOT_KEYS).not.toContain('showAdvancedSettings');
+    useSettingsStore.getState().resetSettings();
+    expect(useSettingsStore.getState().showAdvancedSettings).toBe(false);
   });
 
   it('never persists the TMDB API key or its loading flag in localStorage', () => {

@@ -53,6 +53,7 @@ export function GuideSettingsSection({ embedded = false }: { embedded?: boolean 
 
   const content = (
     <SettingsGroup
+      advanced
       title="Global Fallback Guide"
       description="Optional backup XMLTV guide URL used for any channel or source that does not declare its own programme listings."
     >

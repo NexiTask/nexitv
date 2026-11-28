@@ -17,14 +17,22 @@ import { NotificationSettingsSection } from '../components/NotificationSettingsS
 import { PictureSettingsSection } from '../components/PictureSettingsSection';
 import { PlaybackSettingsSection } from '../components/PlaybackSettingsSection';
 import { StorageSettingsSection } from '../components/StorageSettingsSection';
-import { SettingsNavigation } from '../components/SettingsNavigation';
+import { SettingsNavigation, type SettingsSelectOptions } from '../components/SettingsNavigation';
+import { SettingsButton } from '../components/SettingsControls';
+import { SettingsAdvancedProvider } from '../lib/settingsAdvancedContext';
+import { useSettingsStore } from '../store/useSettingsStore';
 import { ShortcutSettingsSection } from '../components/ShortcutSettingsSection';
 import { SourcesSettingsSection } from '../components/SourcesSettingsSection';
 import { SubtitleAudioSettingsSection } from '../components/SubtitleAudioSettingsSection';
 import { IconButton } from '@/shared/ui/Button';
 import { DialogShell } from '@/shared/ui/DialogShell';
 import { MOTION_DURATION, MOTION_EASE } from '@/shared/design/motion';
-import { resolveSettingsSectionId, type SettingsSectionId } from '../lib/settingsNavigation';
+import {
+  isAdvancedSettingsSection,
+  resolveSettingsSectionId,
+  settingsSectionHasAdvancedOptions,
+  type SettingsSectionId,
+} from '../lib/settingsNavigation';
 import styles from '@/app/shell/AppLayout.module.css';
 import settingsStyles from './SettingsPage.module.css';
 import { useI18n } from '@/shared/i18n/i18n';
@@ -47,11 +55,37 @@ export function SettingsPage() {
     ? `${sourceEditor.kind}-${'sourceId' in sourceEditor ? (sourceEditor.sourceId ?? 'new') : 'choose'}`
     : 'closed';
 
-  const selectSection = (section: SettingsSectionId) => {
+  const showAdvancedSettings = useSettingsStore((state) => state.showAdvancedSettings);
+  const updateSetting = useSettingsStore((state) => state.updateSetting);
+  // An Advanced-only section, or `advanced=1` from search or a link, shows its
+  // hidden options for this visit without changing the saved preference.
+  const revealedForVisit =
+    !showAdvancedSettings &&
+    (searchParams.get('advanced') === '1' || isAdvancedSettingsSection(activeSection));
+  const sectionShowsAdvanced = showAdvancedSettings || revealedForVisit;
+  const hasHiddenOptions =
+    !sectionShowsAdvanced && settingsSectionHasAdvancedOptions(activeSection);
+
+  const selectSection = (section: SettingsSectionId, options?: SettingsSelectOptions) => {
     sectionScrollRef.current?.scrollTo({ top: 0 });
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('section', section);
+    if (options?.revealAdvanced) nextParams.set('advanced', '1');
+    else nextParams.delete('advanced');
     setSearchParams(nextParams, { replace: true });
+  };
+
+  const setShowAdvancedSettings = (show: boolean) => {
+    updateSetting('showAdvancedSettings', show);
+    if (!show && isAdvancedSettingsSection(activeSection)) {
+      selectSection('general');
+      return;
+    }
+    if (searchParams.has('advanced')) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('advanced');
+      setSearchParams(nextParams, { replace: true });
+    }
   };
 
   const renderSection = () => {
@@ -102,7 +136,12 @@ export function SettingsPage() {
     <>
       <PageTransition>
         <div className={`${styles.page} ${settingsStyles.settingsPage}`}>
-          <SettingsNavigation activeSection={activeSection} onSelect={selectSection} />
+          <SettingsNavigation
+            activeSection={activeSection}
+            onSelect={selectSection}
+            showAdvanced={showAdvancedSettings}
+            onShowAdvancedChange={setShowAdvancedSettings}
+          />
 
           <div className={settingsStyles.rightColumn}>
             <div
@@ -121,7 +160,25 @@ export function SettingsPage() {
                   exit={{ opacity: 0 }}
                   transition={{ duration: MOTION_DURATION.normal, ease: MOTION_EASE.standard }}
                 >
-                  {renderSection()}
+                  {revealedForVisit && (
+                    <div className={settingsStyles.advancedNotice} role="status">
+                      <span>{t('Showing Advanced settings for this page.')}</span>
+                      <SettingsButton onClick={() => setShowAdvancedSettings(true)}>
+                        {t('Keep Advanced settings on')}
+                      </SettingsButton>
+                    </div>
+                  )}
+                  <SettingsAdvancedProvider value={sectionShowsAdvanced}>
+                    {renderSection()}
+                  </SettingsAdvancedProvider>
+                  {hasHiddenOptions && (
+                    <div className={settingsStyles.advancedHint}>
+                      <span>{t('More options are available in Advanced settings.')}</span>
+                      <SettingsButton onClick={() => setShowAdvancedSettings(true)}>
+                        {t('Show advanced settings')}
+                      </SettingsButton>
+                    </div>
+                  )}
                 </motion.div>
               </AnimatePresence>
             </div>
