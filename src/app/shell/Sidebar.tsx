@@ -16,7 +16,9 @@ import {
 import { NavLink, useLocation } from 'react-router-dom';
 import type { LucideIcon } from 'lucide-react';
 import { useDownloadStore } from '@/modules/downloads/store/useDownloadStore';
+import { usePlayerStore } from '@/modules/playback/public/store/usePlayerStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
+import { isMacOS } from '@/platform/runtime';
 import { StateIcon } from '@/shared/ui/StateIcon';
 import { useEnabledSources } from '@/modules/sources/hooks/useEnabledSources';
 import { prefetchNavigationData } from '../bootstrap/prefetch';
@@ -33,6 +35,9 @@ export function Sidebar() {
   const isCompactViewport = useMediaQuery(COMPACT_NAVIGATION_QUERY);
   const isCollapsed = storedCollapsed || isCompactViewport;
   const showCollapsedSidebarBadges = useSettingsStore((state) => state.showCollapsedSidebarBadges);
+  const showWindowControls = useSettingsStore((state) => state.showWindowControls);
+  const isFullscreen = usePlayerStore((state) => state.isFullscreen);
+  const hasMacWindowChrome = isMacOS() && showWindowControls && !isFullscreen;
   const updateSetting = useSettingsStore((state) => state.updateSetting);
   const setIsCollapsed = (collapsed: boolean) => updateSetting('sidebarCollapsed', collapsed);
 
@@ -73,7 +78,8 @@ export function Sidebar() {
 
   return (
     <aside
-      className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ''} ${showCollapsedSidebarBadges ? styles.showCollapsedBadges : ''}`}
+      className={`${styles.sidebar} ${isCollapsed ? styles.collapsed : ''} ${showCollapsedSidebarBadges ? styles.showCollapsedBadges : ''} ${hasMacWindowChrome ? styles.macWindowChrome : ''}`}
+      data-mac-window-chrome={hasMacWindowChrome ? 'true' : undefined}
       aria-label={t('Primary navigation')}
     >
       {/* Top drag region for macOS frameless window */}
