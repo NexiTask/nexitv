@@ -3,7 +3,6 @@
 export const HOME_SECTION_IDS = [
   'upcoming',
   'continueWatching',
-  'watchNext',
   'recommendations',
   'recentMovies',
   'recentSeries',
@@ -20,11 +19,14 @@ export interface HomeSectionPref {
 }
 
 const DEFAULT_HOME_ORDER: readonly HomeSectionId[] = [
-  'watchNext',
+  'continueWatching',
   'upcoming',
   'recommendations',
-  'continueWatching',
-  ...HOME_SECTION_IDS.slice(4),
+  'recentMovies',
+  'recentSeries',
+  'popularMovies',
+  'popularSeries',
+  'liveChannels',
 ];
 
 export const DEFAULT_HOME_SECTIONS: HomeSectionPref[] = DEFAULT_HOME_ORDER.map((id) => ({
@@ -36,7 +38,6 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionPref[] = DEFAULT_HOME_ORDER.map((
 export const HOME_SECTION_LABELS: Record<HomeSectionId, string> = {
   upcoming: 'Coming Up',
   continueWatching: 'Continue Watching',
-  watchNext: 'Watch Next',
   recommendations: 'Recommendations',
   recentMovies: 'Recently Added Movies',
   recentSeries: 'Recently Added Series',
@@ -66,18 +67,29 @@ export function sanitizeHomeSections(value: unknown): HomeSectionPref[] {
     );
     const formerLibraryRow = entries.find(({ id }) => id === 'automatedRecommendations');
     const hasRecommendations = entries.some(({ id }) => id === 'recommendations');
+    const formerWatchNext = entries.find(({ id }) => id === 'watchNext');
+    const formerContinue = entries.find(({ id }) => id === 'continueWatching');
     for (const entry of entries) {
       if (entry.id === 'automatedRecommendations' && hasRecommendations) continue;
-      const id = entry.id === 'automatedRecommendations' ? 'recommendations' : entry.id;
-      if (!isHomeSectionId(id) || seen.has(id)) continue;
-      seen.add(id);
+      const mappedId =
+        entry.id === 'automatedRecommendations'
+          ? 'recommendations'
+          : entry.id === 'watchNext'
+            ? 'continueWatching'
+            : entry.id;
+      if (!isHomeSectionId(mappedId) || seen.has(mappedId)) continue;
+      seen.add(mappedId);
       result.push({
-        id,
+        id: mappedId,
         enabled:
-          entry.enabled !== false ||
-          (id === 'recommendations' &&
-            formerLibraryRow !== undefined &&
-            formerLibraryRow.enabled !== false),
+          mappedId === 'continueWatching'
+            ? entry.enabled !== false ||
+              (formerWatchNext !== undefined && formerWatchNext.enabled !== false) ||
+              (formerContinue !== undefined && formerContinue.enabled !== false)
+            : entry.enabled !== false ||
+              (mappedId === 'recommendations' &&
+                formerLibraryRow !== undefined &&
+                formerLibraryRow.enabled !== false),
       });
     }
   }
@@ -85,7 +97,7 @@ export function sanitizeHomeSections(value: unknown): HomeSectionPref[] {
   if (result.length === 0) return DEFAULT_HOME_SECTIONS.map((section) => ({ ...section }));
 
   // A section the save predates goes right after the one that precedes it in
-  // the default layout (Watch Next lands under Continue Watching), else last.
+  // the canonical list, else last.
   HOME_SECTION_IDS.forEach((id, index) => {
     if (seen.has(id)) return;
     const before = result.findIndex((section) => section.id === HOME_SECTION_IDS[index - 1]);

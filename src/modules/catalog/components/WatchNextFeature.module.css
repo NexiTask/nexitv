@@ -84,6 +84,21 @@
   font-size: var(--font-size-subtitle);
 }
 
+.playbackProgress {
+  width: min(240px, 100%);
+  height: var(--space-1);
+  margin-top: var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--surface-media-control);
+}
+
+.playbackProgressFill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: var(--accent-color);
+}
+
 .actions,
 .controls,
 .footer {

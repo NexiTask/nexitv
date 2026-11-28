@@ -63,10 +63,9 @@ describe('Home layout settings', () => {
     await user.click(screen.getByRole('button', { name: 'Move Coming Up down' }));
 
     expect(useSettingsStore.getState().homeSections.map((s) => s.id)).toEqual([
-      'watchNext',
+      'continueWatching',
       'recommendations',
       'upcoming',
-      'continueWatching',
       'recentMovies',
       'recentSeries',
       'popularMovies',
@@ -79,7 +78,7 @@ describe('Home layout settings', () => {
     render(<HomeSettingsSection />);
 
     expect(
-      screen.getByRole('button', { name: 'Move Watch Next up' }).hasAttribute('disabled'),
+      screen.getByRole('button', { name: 'Move Continue Watching up' }).hasAttribute('disabled'),
     ).toBe(true);
     expect(
       screen.getByRole('button', { name: 'Move Live TV Channels down' }).hasAttribute('disabled'),

@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Navigate, NavLink, useNavigate, useParams } from 'react-router-dom';
 import { VirtualizedGrid } from '@/modules/catalog/public/components/VirtualizedGrid';
-import { isQueuedEpisode, useLibraryStore } from '../store/useLibraryStore';
+import { useLibraryStore } from '../store/useLibraryStore';
 import { CatalogViewToggle } from '@/modules/catalog/public/components/CatalogViewToggle';
 import {
   Bookmark,
@@ -10,7 +10,6 @@ import {
   Heart,
   FolderHeart,
   History,
-  ListVideo,
   Sparkles,
   Plus,
   Edit2,
@@ -32,9 +31,8 @@ import { useMediaDetailState } from '@/modules/catalog/public/hooks/useMediaDeta
 import { DownloadsPanel } from '@/modules/downloads/public/components/DownloadsPanel';
 import { useDownloadStore } from '@/modules/downloads/public/store/useDownloadStore';
 import { UpcomingSchedule } from '@/modules/guide/public/components/UpcomingSchedule';
-import { useWatchNext } from '@/modules/catalog/public/data/useWatchNext';
+import { useContinueWatching } from '@/modules/catalog/public/data/useWatchNext';
 import { ContinueWatchingList } from './ContinueWatchingList';
-import { WatchNextList } from './WatchNextList';
 import { RecommendationsList } from './RecommendationsList';
 import { useI18n } from '@/shared/i18n/i18n';
 import { groupSavedTitles } from '../data/savedTitles';
@@ -43,9 +41,7 @@ export function LibraryPage() {
   const { t, tn, number } = useI18n();
   const { listId } = useParams<'listId'>();
   const navigate = useNavigate();
-  const history = useLibraryStore((state) => state.history);
-  const resumeItems = history.filter((item) => !isQueuedEpisode(item));
-  const watchNext = useWatchNext();
+  const continueWatching = useContinueWatching();
   const savedItems = useLibraryStore((state) => state.savedItems);
   const groupTitles = useSettingsStore((state) => state.catalogGroupTitles);
   const savedTitles = useMemo(
@@ -67,13 +63,7 @@ export function LibraryPage() {
       id: 'continue',
       name: 'Continue Watching',
       icon: History,
-      items: resumeItems,
-    },
-    {
-      id: 'watch-next',
-      name: 'Watch Next',
-      icon: ListVideo,
-      items: watchNext.items,
+      items: continueWatching.items,
     },
     {
       id: 'upcoming',
@@ -141,6 +131,9 @@ export function LibraryPage() {
 
   if (listId === 'automated-recommendations') {
     return <Navigate to="/library/recommendations" replace />;
+  }
+  if (listId === 'watch-next') {
+    return <Navigate to="/library/continue" replace />;
   }
   if (!selectedList) {
     const lastList =
@@ -247,14 +240,12 @@ export function LibraryPage() {
 
         <div className={appStyles.catalogMain}>
           {listId === 'continue' ? (
-            <ContinueWatchingList items={resumeItems} onItemClick={handleItemClick} />
-          ) : listId === 'watch-next' ? (
-            <WatchNextList queue={watchNext} onItemClick={handleItemClick} />
+            <ContinueWatchingList queue={continueWatching} onItemClick={handleItemClick} />
           ) : listId === 'upcoming' ? (
             <UpcomingSchedule onOpen={handleItemClick} />
           ) : listId === 'recommendations' ? (
             <RecommendationsList
-              next={watchNext.items}
+              next={continueWatching.watchNextItems}
               onOpen={handleItemClick}
               suspended={Boolean(selectedMovie || selectedSeries)}
             />

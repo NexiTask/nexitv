@@ -24,7 +24,7 @@ describe('grid/list view per section', () => {
     expect(viewSection('/library/favorites')).toBe('favorites');
     expect(viewSection('/library/saved')).toBe('saved');
     expect(viewSection('/library/continue')).toBe('continue');
-    expect(viewSection('/library/watch-next')).toBe('watch-next');
+    expect(viewSection('/library/watch-next')).toBe('continue');
     expect(viewSection('/')).toBe('home');
   });
 

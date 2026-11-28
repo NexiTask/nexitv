@@ -2,13 +2,14 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react';
-import type { HistoryItem } from '@/modules/library/public/store/useLibraryStore';
+import { isQueuedEpisode, type HistoryItem } from '@/modules/library/public/store/useLibraryStore';
 import { useTmdbDetailEnrichment } from '@/modules/metadata/public/hooks/useTmdbDetailsEnrichment';
 import { normalizeTmdbId } from '@/modules/metadata/public/model/tmdb';
 import { useSettingsStore } from '@/modules/settings/public/store/useSettingsStore';
 import { useI18n } from '@/shared/i18n/i18n';
+import { formatRemaining } from '@/shared/lib/time';
 import { Button, IconButton } from '@/shared/ui/Button';
-import { useSeriesInfo } from '../data/useDetails';
+import { useSeriesInfo, useVodInfo } from '../data/useDetails';
 import { quickPlay } from '../lib/quickPlay';
 import { parseMediaDisplayTitle } from '../lib/titleParser';
 import type { MediaItem } from '../model/media';
@@ -20,7 +21,7 @@ interface WatchNextFeatureProps {
   items: HistoryItem[];
   suspended?: boolean | undefined;
   onOpen: (item: MediaItem) => void;
-  onDismiss: (item: MediaItem) => void;
+  onDismiss: (item: HistoryItem) => void;
   onSeeAll: () => void;
 }
 
@@ -31,7 +32,7 @@ export function WatchNextFeature({
   onDismiss,
   onSeeAll,
 }: WatchNextFeatureProps) {
-  const { t, number } = useI18n();
+  const { t, number, language } = useI18n();
   const queryClient = useQueryClient();
   const headingId = useId();
   const [selectedId, setSelectedId] = useState<string>();
@@ -89,13 +90,24 @@ export function WatchNextFeature({
 
   if (!item) return null;
 
+  const isMovie = item.type === 'vod';
+  const isResuming = !isQueuedEpisode(item);
   const { cleanTitle } = parseMediaDisplayTitle(item.seriesTitle || item.title, item.year);
   const title = cleanTitle || item.seriesTitle || item.title;
   const episodeCode =
-    item.seasonNum != null && item.episodeNum != null
+    !isMovie && item.seasonNum != null && item.episodeNum != null
       ? `S${item.seasonNum} E${item.episodeNum}`
       : '';
-  const episodeLabel = [episodeCode, item.episodeTitle].filter(Boolean).join(' · ');
+  const remaining = isResuming ? formatRemaining(item.currentTime, item.duration, language) : null;
+  const subtitle = isMovie
+    ? (remaining ?? '')
+    : [episodeCode, item.episodeTitle, remaining].filter(Boolean).join(' · ');
+  const progress =
+    isResuming && item.progressPercentage > 0
+      ? Math.max(0, Math.min(100, item.progressPercentage))
+      : 0;
+  const playLabel = isResuming ? 'Resume' : 'Play episode';
+  const detailsLabel = isMovie ? 'Movie details' : 'Series details';
 
   const play = async () => {
     setStarting(true);
@@ -110,13 +122,13 @@ export function WatchNextFeature({
     <>
       <div className={styles.sectionHeader}>
         <h2 className={styles.sectionTitle} id={headingId}>
-          {t('Watch Next')}
+          {t('Continue Watching')}
         </h2>
         <Button
           variant="ghost"
           size="sm"
           onClick={onSeeAll}
-          aria-label={t('See all for Watch Next')}
+          aria-label={t('See all for Continue Watching')}
         >
           {t('See all')}
           <ChevronRight size={16} aria-hidden="true" />
@@ -133,12 +145,21 @@ export function WatchNextFeature({
           if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
         }}
       >
-        <EpisodeArtwork key={item.id} item={item} title={title} />
+        {isMovie ? (
+          <MovieArtwork key={item.id} item={item} title={title} />
+        ) : (
+          <EpisodeArtwork key={item.id} item={item} title={title} />
+        )}
         <div className={styles.scrim} aria-hidden="true" />
         <div className={styles.content}>
           <div className={styles.episode} aria-live={rotationEnabled ? 'off' : 'polite'}>
             <h3 className={styles.title}>{title}</h3>
-            {episodeLabel && <p className={styles.label}>{episodeLabel}</p>}
+            {subtitle && <p className={styles.label}>{subtitle}</p>}
+            {progress > 0 && (
+              <div className={styles.playbackProgress} aria-hidden="true">
+                <div className={styles.playbackProgressFill} style={{ width: `${progress}%` }} />
+              </div>
+            )}
           </div>
           <div className={styles.actions}>
             <Button
@@ -148,18 +169,22 @@ export function WatchNextFeature({
               onClick={() => void play()}
             >
               <Play size={18} fill="currentColor" aria-hidden="true" />
-              {t('Play episode')}
+              {t(playLabel)}
             </Button>
             <Button className={styles.quiet} variant="ghost" onClick={() => onOpen(item)}>
-              Series details
+              {t(detailsLabel)}
             </Button>
           </div>
         </div>
         {items.length > 1 && (
-          <div className={styles.controls} role="group" aria-label={t('Watch Next navigation')}>
+          <div
+            className={styles.controls}
+            role="group"
+            aria-label={t('Continue Watching navigation')}
+          >
             <IconButton
               className={styles.arrow}
-              aria-label={t('Previous episode')}
+              aria-label={t('Previous item')}
               disabled={starting || index === 0}
               onClick={() => setSelectedId(items[index - 1]?.id)}
             >
@@ -167,7 +192,7 @@ export function WatchNextFeature({
             </IconButton>
             <IconButton
               className={styles.arrow}
-              aria-label={t('Next episode')}
+              aria-label={t('Next item')}
               disabled={starting || index === items.length - 1}
               onClick={() => setSelectedId(items[index + 1]?.id)}
             >
@@ -185,7 +210,9 @@ export function WatchNextFeature({
                 className={styles.quiet}
                 size="sm"
                 aria-label={t(
-                  rotationEnabled ? 'Pause Watch Next rotation' : 'Start Watch Next rotation',
+                  rotationEnabled
+                    ? 'Pause Continue Watching rotation'
+                    : 'Start Continue Watching rotation',
                 )}
                 onClick={() => setRotationChoice(!rotationEnabled)}
               >
@@ -200,8 +227,8 @@ export function WatchNextFeature({
           <IconButton
             className={styles.quiet}
             size="sm"
-            aria-label={t('Remove from Watch Next')}
-            title={t('Remove from Watch Next')}
+            aria-label={t('Remove from Continue Watching')}
+            title={t('Remove from Continue Watching')}
             disabled={starting}
             onClick={() => {
               setSelectedId((items[index + 1] ?? items[index - 1])?.id);
@@ -221,6 +248,38 @@ export function WatchNextFeature({
         )}
       </section>
     </>
+  );
+}
+
+function MovieArtwork({ item, title }: { item: HistoryItem; title: string }) {
+  const [failedBackdrop, setFailedBackdrop] = useState<string>();
+  const [failedPoster, setFailedPoster] = useState<string>();
+  const { data, isLoading } = useVodInfo(item.sourceItemId || item.id, item.sourceId);
+  const lookup = parseMediaDisplayTitle(
+    data?.info?.name || title,
+    data?.info?.releaseDate || item.year,
+  );
+  const { details } = useTmdbDetailEnrichment('movie', {
+    title: lookup.cleanTitle || title,
+    year: lookup.releaseYear ? Number(lookup.releaseYear) : null,
+    tmdbId: normalizeTmdbId(data?.info?.tmdb_id),
+    ready: !isLoading,
+  });
+  const backdrop = details?.backdropUrl || data?.info?.backdrop_path?.[0];
+  const poster = details?.posterUrl || data?.info?.movie_image || item.posterUrl;
+  if (backdrop && backdrop !== failedBackdrop) {
+    return (
+      <img
+        className={styles.backdrop}
+        src={backdrop}
+        alt=""
+        onError={() => setFailedBackdrop(backdrop)}
+      />
+    );
+  }
+  if (!poster || poster === failedPoster) return null;
+  return (
+    <img className={styles.poster} src={poster} alt="" onError={() => setFailedPoster(poster)} />
   );
 }
 

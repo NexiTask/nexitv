@@ -55,7 +55,7 @@ export function AppRoutes() {
           <Route path="/series" element={<SeriesPage />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/continue" element={<Navigate to="/library/continue" replace />} />
-          <Route path="/watch-next" element={<Navigate to="/library/watch-next" replace />} />
+          <Route path="/watch-next" element={<Navigate to="/library/continue" replace />} />
           <Route path="/library/:listId?" element={<LibraryPage />} />
           <Route path="/favorites" element={<Navigate to="/library/favorites" replace />} />
           <Route path="/collections" element={<Navigate to="/library" replace />} />

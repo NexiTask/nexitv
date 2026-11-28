@@ -1,10 +1,9 @@
 import { perfLog, perfSync } from '@/platform/perf';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { PageTransition } from '@/app/shell/PageTransition';
 import { HorizontalCarousel } from '@/modules/catalog/components/HorizontalCarousel';
 import { WatchNextFeature } from '../components/WatchNextFeature';
 import { usePlayerStore } from '@/modules/playback/public/store/usePlayerStore';
-import { isQueuedEpisode, useLibraryStore } from '@/modules/library/public/store/useLibraryStore';
 import { useSeriesRecommendations } from '@/modules/library/public/data/useSeriesRecommendations';
 import { useAutomatedRecommendations } from '@/modules/library/public/data/useAutomatedRecommendations';
 import { mixSeriesRecommendations } from '@/modules/library/public/data/seriesRecommendations';
@@ -13,13 +12,11 @@ import {
   useSettingsStore,
   type HomeSectionId,
 } from '@/modules/settings/public/store/useSettingsStore';
-import { historyCardSubtitle } from '@/shared/lib/time';
-import type { MediaItem } from '../model/media';
 import { MediaDetailsDialogs } from '../details/MediaDetailsDialogs';
 import { useMediaDetailState } from '../hooks/useMediaDetailsState';
 import { CarouselSkeleton } from '@/shared/ui/Skeleton';
 import { Tv } from 'lucide-react';
-import { useWatchNext } from '../data/useWatchNext';
+import { useContinueWatching } from '../data/useWatchNext';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { useNavigate } from 'react-router-dom';
 import { HeaderSearch } from '@/modules/search/public/components/HeaderSearch';
@@ -47,15 +44,9 @@ function newestFirst(items: CatalogItem[]): CatalogItem[] {
 }
 
 export function HomePage() {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const sources = useEnabledSources();
-  const history = useLibraryStore((state) => state.history);
   const playing = usePlayerStore((state) => state.activeStream !== null);
-  const removeFromHistoryById = useLibraryStore((state) => state.removeFromHistory);
-  const removeFromHistory = useCallback(
-    (item: MediaItem) => removeFromHistoryById(item.id),
-    [removeFromHistoryById],
-  );
   const upcomingEnabled = useSettingsStore((state) => state.upcomingEnabled);
   const upcomingHomeEnabled = useSettingsStore((state) => state.upcomingHomeEnabled);
   const homeSections = useSettingsStore((state) => state.homeSections);
@@ -68,17 +59,20 @@ export function HomePage() {
   const { selectedMovie, selectedSeries, handleCloseMovie, handleCloseSeries, handleItemClick } =
     useMediaDetailState();
 
-  const { items: watchNext } = useWatchNext();
+  const continueWatching = useContinueWatching();
   const showRecommendations = homeSections.some(
     ({ id, enabled }) => id === 'recommendations' && enabled,
   );
   const automatedItems = useAutomatedRecommendations(
-    watchNext,
+    continueWatching.watchNextItems,
     showRecommendations,
     recommendationsHomeLimit,
   );
   const { cards: recommendationCards, isLoading: recommendationsLoading } =
-    useSeriesRecommendations(watchNext, showRecommendations && recommendationsEnabled);
+    useSeriesRecommendations(
+      continueWatching.watchNextItems,
+      showRecommendations && recommendationsEnabled,
+    );
   const recommendations = useMemo(
     () =>
       mixSeriesRecommendations(recommendationCards, automatedItems).slice(
@@ -101,26 +95,10 @@ export function HomePage() {
       ),
     [recommendations],
   );
-  const dismissWatchNextById = useLibraryStore((state) => state.dismissWatchNext);
-  const watchNextItems = useMemo(() => watchNext.slice(0, 20), [watchNext]);
-  // Dismissed until the provider lists more episodes of that show.
-  const dismissWatchNext = useCallback(
-    (item: MediaItem) => dismissWatchNextById(item.id),
-    [dismissWatchNextById],
+  const continueWatchingItems = useMemo(
+    () => continueWatching.items.slice(0, 20),
+    [continueWatching.items],
   );
-
-  const continueWatchingItems = useMemo(() => {
-    if (!history || history.length === 0) return [];
-    return history
-      .filter((item) => !isQueuedEpisode(item))
-      .sort((a, b) => b.lastWatchedAt - a.lastWatchedAt)
-      .slice(0, 20)
-      .map((h) => ({
-        ...h,
-        progress: h.progressPercentage ? h.progressPercentage / 100 : undefined,
-        subtitle: historyCardSubtitle(h, language),
-      }));
-  }, [history, language]);
 
   // Home rows come from small candidate pools served by the catalogue index,
   // ranked below with the same rules as the full catalogue. Hidden categories
@@ -240,7 +218,6 @@ export function HomePage() {
   const sectionVisible: Record<HomeSectionId, boolean> = {
     upcoming: showUpcomingOnHome,
     continueWatching: continueWatchingItems.length > 0,
-    watchNext: watchNextItems.length > 0,
     recommendations: recommendations.length > 0 || recommendationsLoading,
     recentMovies: true,
     recentSeries: true,
@@ -267,25 +244,13 @@ export function HomePage() {
         );
       case 'continueWatching':
         return (
-          <HorizontalCarousel
-            key={id}
-            title="Continue Watching"
-            items={continueWatchingItems}
-            onItemClick={handleItemClick}
-            onSeeAll={() => navigate('/library/continue')}
-            onRemoveItem={removeFromHistory}
-            removeLabel="Remove from Continue Watching"
-          />
-        );
-      case 'watchNext':
-        return (
           <WatchNextFeature
             key={id}
-            items={watchNextItems}
+            items={continueWatchingItems}
             suspended={playing || Boolean(selectedMovie || selectedSeries)}
             onOpen={handleItemClick}
-            onSeeAll={() => navigate('/library/watch-next')}
-            onDismiss={dismissWatchNext}
+            onSeeAll={() => navigate('/library/continue')}
+            onDismiss={continueWatching.dismiss}
           />
         );
       case 'recommendations':
