@@ -58,9 +58,8 @@ describe('moveHomeSection', () => {
     const movedDown = moveHomeSection(sections, 0, 1);
     expect(movedDown.map((section) => section.id)).toEqual([
       'upcoming',
-      'watchNext',
-      'recommendations',
       'continueWatching',
+      'recommendations',
       'recentMovies',
       'recentSeries',
       'popularMovies',
@@ -86,11 +85,12 @@ describe('moveHomeSection', () => {
   });
 });
 
-describe('a layout saved before Watch Next existed', () => {
-  it('gets Watch Next right after Continue Watching', () => {
+describe('legacy Watch Next home layout migration', () => {
+  it('merges watchNext and continueWatching into one continueWatching entry, keeping enabled if either was on', () => {
     const saved = [
+      { id: 'watchNext', enabled: true },
       { id: 'upcoming', enabled: true },
-      { id: 'continueWatching', enabled: true },
+      { id: 'continueWatching', enabled: false },
       { id: 'recentMovies', enabled: false },
       { id: 'recentSeries', enabled: false },
       { id: 'popularMovies', enabled: false },
@@ -98,12 +98,11 @@ describe('a layout saved before Watch Next existed', () => {
       { id: 'liveChannels', enabled: false },
     ];
     const result = sanitizeHomeSections(saved);
-    expect(result.map((section) => section.id).slice(0, 3)).toEqual([
-      'upcoming',
-      'continueWatching',
-      'watchNext',
+    expect(result.filter((section) => section.id === 'continueWatching')).toEqual([
+      { id: 'continueWatching', enabled: true },
     ]);
-    expect(result.find((section) => section.id === 'watchNext')?.enabled).toBe(true);
+    expect(result[0]?.id).toBe('continueWatching');
+    expect(result.some((section) => (section.id as string) === 'watchNext')).toBe(false);
     expect(result.find((section) => section.id === 'recentMovies')?.enabled).toBe(false);
   });
 });

@@ -15,7 +15,7 @@ beforeEach(() => {
 });
 
 describe('settings store', () => {
-  it('adds Recommendations when restoring a Home layout saved with version 15', async () => {
+  it('adds Recommendations and unifies Watch Next when restoring a Home layout saved with version 15', async () => {
     const savedLayout = [
       { id: 'upcoming', enabled: true },
       { id: 'watchNext', enabled: true },
@@ -28,16 +28,21 @@ describe('settings store', () => {
     ];
     localStorage.setItem(
       'iptv-settings-storage',
-      JSON.stringify({ version: 15, state: { homeSections: savedLayout } }),
+      JSON.stringify({
+        version: 15,
+        state: { homeSections: savedLayout, lastCollectionId: 'watch-next' },
+      }),
     );
 
     await useSettingsStore.persist.rehydrate();
 
     expect(useSettingsStore.getState().homeSections).toEqual([
-      ...savedLayout.slice(0, 2),
+      { id: 'continueWatching', enabled: true },
+      { id: 'upcoming', enabled: true },
       { id: 'recommendations', enabled: true },
-      ...savedLayout.slice(2),
+      ...savedLayout.slice(3),
     ]);
+    expect(useSettingsStore.getState().lastCollectionId).toBe('continue');
   });
 
   it('merges saved recommendation rows and retains access from the last visited list', async () => {

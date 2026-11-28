@@ -134,7 +134,6 @@ describe('application shell', () => {
     const saved = library.getByRole('link', { name: 'Saved' });
     expect(library.getAllByRole('link')).toEqual([
       library.getByRole('link', { name: 'Continue Watching' }),
-      library.getByRole('link', { name: 'Watch Next' }),
       library.getByRole('link', { name: 'Recommendations' }),
       saved,
       favorites,
@@ -261,8 +260,8 @@ describe('application shell', () => {
     expect(useSettingsStore.getState().lastCollectionId).toBe(created?.id);
   });
 
-  it('opens the legacy Watch Next route in Library and keeps playback counts and actions separate', async () => {
-    await preloadRouteModule('/library/watch-next');
+  it('redirects legacy Watch Next routes to unified Continue Watching in Library', async () => {
+    await preloadRouteModule('/library/continue');
     const queued = {
       id: 'queued',
       title: 'Queued show',
@@ -274,30 +273,25 @@ describe('application shell', () => {
       progressPercentage: 0,
     };
     useLibraryStore.setState({
-      history: [queued, { ...queued, id: 'resuming', progressPercentage: 20 }],
+      history: [queued, { ...queued, id: 'resuming', progressPercentage: 20, lastWatchedAt: 3 }],
     });
     window.history.replaceState({}, '', '/watch-next');
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Watch Next' })).toBeTruthy();
-    expect(window.location.pathname).toBe('/library/watch-next');
-    const library = within(screen.getByRole('complementary', { name: 'Library' }));
-    const watchNext = library.getByRole('link', { name: 'Watch Next' });
-    const continueWatching = library.getByRole('link', { name: 'Continue Watching' });
-    expect(watchNext.getAttribute('aria-current')).toBe('page');
-    expect(within(watchNext).getByText('1')).toBeTruthy();
-    expect(within(continueWatching).getByText('1')).toBeTruthy();
-    expect(screen.getByText('1 episode')).toBeTruthy();
-    act(() => useLibraryStore.getState().dismissWatchNext(queued.id));
-    expect(screen.getByRole('heading', { name: 'No Next Episodes' })).toBeTruthy();
-    expect(within(watchNext).getByText('0')).toBeTruthy();
-    expect(within(continueWatching).getByText('1')).toBeTruthy();
-
-    const user = userEvent.setup();
-    await user.click(continueWatching);
     expect(await screen.findByRole('heading', { name: 'Continue Watching' })).toBeTruthy();
     expect(window.location.pathname).toBe('/library/continue');
+    const library = within(screen.getByRole('complementary', { name: 'Library' }));
+    expect(library.queryByRole('link', { name: 'Watch Next' })).toBeNull();
+    const continueWatching = library.getByRole('link', { name: 'Continue Watching' });
+    expect(continueWatching.getAttribute('aria-current')).toBe('page');
+    expect(within(continueWatching).getByText('2')).toBeTruthy();
+    expect(screen.getByText('2 items to resume')).toBeTruthy();
+
+    act(() => useLibraryStore.getState().dismissWatchNext(queued.id));
+    expect(within(continueWatching).getByText('1')).toBeTruthy();
     expect(screen.getByText('1 item to resume')).toBeTruthy();
+
+    const user = userEvent.setup();
     await user.click(screen.getByRole('button', { name: 'Clear all watch history' }));
     const confirmation = within(screen.getByRole('alertdialog', { name: 'Clear Watch History?' }));
     await user.click(confirmation.getByRole('button', { name: 'Clear History' }));
@@ -333,7 +327,6 @@ describe('application shell', () => {
     const library = within(screen.getByRole('complementary', { name: 'Library' }));
     expect(library.getAllByRole('link').map((link) => link.getAttribute('aria-label'))).toEqual([
       'Continue Watching',
-      'Watch Next',
       'Coming Up',
       'Recommendations',
       'Saved',

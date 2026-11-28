@@ -616,7 +616,9 @@ export function migrateSettingsState(persistedState: unknown): SettingsState {
       typeof state.lastCollectionId === 'string' && state.lastCollectionId.length <= 512
         ? state.lastCollectionId === 'automated-recommendations'
           ? 'recommendations'
-          : state.lastCollectionId
+          : state.lastCollectionId === 'watch-next'
+            ? 'continue'
+            : state.lastCollectionId
         : null,
     epgZoomPercent: clampImageValue(state.epgZoomPercent, 50, 200, 100),
     m3uEditorDensity: state.m3uEditorDensity === 'compact' ? 'compact' : 'comfortable',

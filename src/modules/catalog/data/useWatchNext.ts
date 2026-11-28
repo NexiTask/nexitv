@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useAuthStore } from '@/modules/sources/public/store/useAuthStore';
 import { xtreamItemId } from '@/modules/sources/public/lib/sourceIdentity';
 import {
   isQueuedEpisode,
   useLibraryStore,
+  type HistoryItem,
   type TrackedSeries,
 } from '@/modules/library/public/store/useLibraryStore';
 import { pickWatchNext, regularEpisodeCount } from '../lib/watchNext';
@@ -118,5 +119,70 @@ export function useWatchNext() {
     retry: () => {
       for (const result of results) if (result.isError) void result.refetch();
     },
+  };
+}
+
+/** Combine in-progress playback entries and next unwatched episodes into one queue. */
+export function mergeContinueWatching(
+  history: readonly HistoryItem[],
+  watchNextItems: readonly HistoryItem[],
+): HistoryItem[] {
+  const byId = new Map<string, HistoryItem>();
+  for (const item of history) {
+    if (!isQueuedEpisode(item)) byId.set(item.id, item);
+  }
+  for (const item of watchNextItems) {
+    if (!byId.has(item.id)) byId.set(item.id, item);
+  }
+  return [...byId.values()].sort((left, right) => right.lastWatchedAt - left.lastWatchedAt);
+}
+
+/**
+ * Unified Continue Watching queue: mid-playback movies and episodes alongside
+ * the next unwatched episode of started series, ordered most recently watched first.
+ */
+export function useContinueWatching() {
+  const history = useLibraryStore((state) => state.history);
+  const removeFromHistory = useLibraryStore((state) => state.removeFromHistory);
+  const dismissWatchNext = useLibraryStore((state) => state.dismissWatchNext);
+  const watchNext = useWatchNext();
+
+  const items = useMemo(
+    () => mergeContinueWatching(history, watchNext.items),
+    [history, watchNext.items],
+  );
+
+  const dismiss = useCallback(
+    (
+      item: Pick<
+        HistoryItem,
+        | 'id'
+        | 'type'
+        | 'episodeId'
+        | 'seasonNum'
+        | 'episodeNum'
+        | 'currentTime'
+        | 'progressPercentage'
+      >,
+    ) => {
+      if (isQueuedEpisode(item as HistoryItem)) {
+        dismissWatchNext(item.id);
+        return;
+      }
+      removeFromHistory(item.id);
+      if (item.type === 'series') {
+        dismissWatchNext(item.id);
+      }
+    },
+    [dismissWatchNext, removeFromHistory],
+  );
+
+  return {
+    items,
+    watchNextItems: watchNext.items,
+    isLoading: watchNext.isLoading,
+    error: watchNext.error,
+    retry: watchNext.retry,
+    dismiss,
   };
 }

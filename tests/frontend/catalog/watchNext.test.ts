@@ -6,17 +6,13 @@ import { createElement, type ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { useWatchNext } from '@/modules/catalog/data/useWatchNext';
+import { useContinueWatching, useWatchNext } from '@/modules/catalog/data/useWatchNext';
 import { seriesInfoQuery } from '@/modules/catalog/data/useDetails';
 import { readWatchNextEpisodes } from '@/modules/catalog/data/watchNextCache';
 import { HomePage } from '@/modules/catalog/pages/HomePage';
 import { WatchNextFeature } from '@/modules/catalog/components/WatchNextFeature';
 import { pickWatchNext, regularEpisodeCount } from '@/modules/catalog/lib/watchNext';
-import {
-  isQueuedEpisode,
-  useLibraryStore,
-  type HistoryItem,
-} from '@/modules/library/store/useLibraryStore';
+import { useLibraryStore, type HistoryItem } from '@/modules/library/store/useLibraryStore';
 import { useAuthStore } from '@/modules/sources/store/useAuthStore';
 import { xtreamItemId } from '@/modules/sources/lib/sourceIdentity';
 import { getSeriesInfo, type XtreamSeriesInfoResponse } from '@/modules/sources/data/xtreamClient';
@@ -111,22 +107,35 @@ describe('saved next episodes', () => {
       title: 'Show B',
       episodeId: 'episode-9',
       currentTime: 90,
-      progressPercentage: 3,
+      duration: 2400,
+      progressPercentage: 4,
+      lastWatchedAt: 3,
+    };
+    const movie: HistoryItem = {
+      id: 'movie-1',
+      title: 'Movie D',
+      type: 'vod',
+      posterUrl: '',
+      currentTime: 600,
+      duration: 3600,
+      progressPercentage: 17,
+      lastWatchedAt: 0,
     };
     useLibraryStore.setState({
-      history: [queued, resumed, second],
-      trackedSeries: {},
+      history: [queued, resumed, second, movie],
+      trackedSeries: {
+        [resumed.id]: { item: resumed, lastWatchedAt: 3 },
+      },
       watched: [],
     });
     const client = new QueryClient();
     const wrapper = ({ children }: { children: ReactNode }) =>
       createElement(QueryClientProvider, { client }, children);
     const { result } = renderHook(useWatchNext, { wrapper });
+    const unified = renderHook(useContinueWatching, { wrapper });
 
     expect(result.current.items).toEqual([queued, second]);
-    expect(useLibraryStore.getState().history.filter((item) => !isQueuedEpisode(item))).toEqual([
-      resumed,
-    ]);
+    expect(unified.result.current.items).toEqual([resumed, queued, second, movie]);
 
     function CurrentPath() {
       return createElement('output', { 'aria-label': 'Current path' }, useLocation().pathname);
@@ -143,26 +152,39 @@ describe('saved next episodes', () => {
         ),
       ),
     );
-    expect(screen.getByRole('heading', { name: 'Show A' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Previous episode' }).hasAttribute('disabled')).toBe(
+    expect(screen.getByRole('heading', { name: 'Show B' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Previous item' }).hasAttribute('disabled')).toBe(
       true,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Next episode' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next item' }));
+    expect(screen.getByRole('heading', { name: 'Show A' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Play episode' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Next item' }));
     expect(screen.getByRole('heading', { name: 'Show C' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Next episode' }).hasAttribute('disabled')).toBe(
-      true,
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'Previous episode' }));
-    expect(screen.getByRole('heading', { name: 'Show A' })).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'See all for Watch Next' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Next item' }));
+    expect(screen.getByRole('heading', { name: 'Movie D' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Movie details' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next item' }).hasAttribute('disabled')).toBe(true);
+    await userEvent.click(screen.getByRole('button', { name: 'Previous item' }));
+    expect(screen.getByRole('heading', { name: 'Show C' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'See all for Continue Watching' }));
     expect(screen.getByRole('status', { name: 'Current path' }).textContent).toBe(
-      '/library/watch-next',
+      '/library/continue',
     );
     home.unmount();
 
+    // Dismissing a mid-playback series clears history AND mutes trackedSeries so it doesn't bounce back.
+    act(() => unified.result.current.dismiss(resumed));
+    expect(useLibraryStore.getState().trackedSeries[resumed.id]?.muted).toBe(true);
+    expect(unified.result.current.items.map((item) => item.id)).toEqual([
+      queued.id,
+      second.id,
+      movie.id,
+    ]);
+
     act(() => useLibraryStore.getState().dismissWatchNext(queued.id));
     expect(result.current.items).toEqual([second]);
-    expect(useLibraryStore.getState().history).toEqual([queued, resumed, second]);
   });
 
   it('rotates while visible, wraps, and pauses for interaction or the pause button', () => {
@@ -219,9 +241,9 @@ describe('saved next episodes', () => {
         vi.advanceTimersByTime(ms);
       });
     try {
-      const banner = screen.getByRole('region', { name: 'Watch Next' });
-      const sectionHeading = screen.getByRole('heading', { name: 'Watch Next', level: 2 });
-      const seeAll = screen.getByRole('button', { name: 'See all for Watch Next' });
+      const banner = screen.getByRole('region', { name: 'Continue Watching' });
+      const sectionHeading = screen.getByRole('heading', { name: 'Continue Watching', level: 2 });
+      const seeAll = screen.getByRole('button', { name: 'See all for Continue Watching' });
       expect(banner.contains(sectionHeading)).toBe(false);
       expect(
         sectionHeading.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -243,15 +265,15 @@ describe('saved next episodes', () => {
       fireEvent.mouseLeave(banner);
       tick();
       expect(heading()).toBe('First Show');
-      const next = screen.getByRole('button', { name: 'Next episode' });
+      const next = screen.getByRole('button', { name: 'Next item' });
       fireEvent.focus(next);
       tick();
       expect(heading()).toBe('First Show');
       fireEvent.blur(next);
-      fireEvent.click(screen.getByRole('button', { name: 'Pause Watch Next rotation' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Pause Continue Watching rotation' }));
       tick();
       expect(heading()).toBe('First Show');
-      fireEvent.click(screen.getByRole('button', { name: 'Start Watch Next rotation' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Start Continue Watching rotation' }));
       tick();
       expect(heading()).toBe('Second Show');
       setVisible(false);
@@ -433,7 +455,8 @@ describe('saved next episodes', () => {
       ),
     );
     expect(screen.getByRole('heading', { name: 'Continue Watching' })).toBeTruthy();
-    expect(screen.getByRole('group', { name: 'Open In Progress Film' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'In Progress Film' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy();
     // Pending catalogue pools show their own section headings as skeletons without blocking local rows.
     expect(screen.getByRole('heading', { name: 'Recently Added Movies' })).toBeTruthy();
     home.unmount();

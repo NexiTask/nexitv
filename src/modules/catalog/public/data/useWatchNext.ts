@@ -1,2 +1,2 @@
-/** Focused public entrypoint for the library's Watch Next page. */
-export { useWatchNext } from '../../data/useWatchNext';
+/** Focused public entrypoint for the library's Continue Watching queue. */
+export { useContinueWatching } from '../../data/useWatchNext';
