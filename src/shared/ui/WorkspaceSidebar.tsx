@@ -16,6 +16,8 @@ interface WorkspaceSidebarProps {
   onWidthChange: (width: number) => void;
   headerAction?: ReactNode | undefined;
   headerContent?: ReactNode | undefined;
+  /** Pinned below the scrolling list. */
+  footerContent?: ReactNode | undefined;
   ariaLabel?: string | undefined;
   children: ReactNode;
 }
@@ -29,6 +31,7 @@ export function WorkspaceSidebar({
   onWidthChange,
   headerAction,
   headerContent,
+  footerContent,
   ariaLabel,
   children,
 }: WorkspaceSidebarProps) {
@@ -116,6 +119,8 @@ export function WorkspaceSidebar({
       </div>
 
       <div className={`${styles.list} subtle-scrollbar`}>{children}</div>
+
+      {footerContent && <div className={styles.footer}>{footerContent}</div>}
 
       <button
         type="button"

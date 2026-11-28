@@ -105,6 +105,38 @@
   line-height: var(--line-height-normal);
 }
 
+.advancedToggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-2-5);
+}
+
+.compactSelect .advancedToggle {
+  margin-top: var(--space-2);
+  padding: 0;
+}
+
+.advancedToggleCopy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-0-75);
+  min-width: 0;
+}
+
+.advancedToggleLabel {
+  color: var(--text-primary);
+  font-size: var(--font-size-control);
+  font-weight: var(--font-weight-medium);
+}
+
+.advancedToggleHint {
+  color: var(--text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-normal);
+}
+
 @media (max-width: 700px) {
   .compactNavigation {
     grid-template-columns: 1fr;

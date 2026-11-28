@@ -323,6 +323,7 @@ const DEFAULT_SETTINGS = {
   fourKDisclaimerDismissed: false,
   sidebarCollapsed: false,
   showCollapsedSidebarBadges: true,
+  showAdvancedSettings: false,
   lastCollectionId: null,
   epgZoomPercent: 100,
 
@@ -572,6 +573,7 @@ export function migrateSettingsState(persistedState: unknown): SettingsState {
       typeof state.showCollapsedSidebarBadges === 'boolean'
         ? state.showCollapsedSidebarBadges
         : true,
+    showAdvancedSettings: state.showAdvancedSettings === true,
     recordingPath,
     downloadDirectory:
       typeof state.downloadDirectory === 'string' ? state.downloadDirectory.slice(0, 4096) : '',

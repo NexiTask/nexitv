@@ -8,6 +8,13 @@ for tagged releases.
 
 ## [Unreleased]
 
+### Changed
+
+- Settings opens in a simpler view with the everyday options. An Advanced
+  settings switch at the bottom of the settings sidebar shows every section and
+  option, and NexiTV remembers the choice. Search still finds hidden options and
+  opens them for that visit.
+
 ## [0.2.2] - 2026-11-27
 
 ### Changed

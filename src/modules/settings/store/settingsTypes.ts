@@ -212,6 +212,9 @@ export interface SettingsState {
   fourKDisclaimerDismissed: boolean;
   sidebarCollapsed: boolean;
   showCollapsedSidebarBadges: boolean;
+  /** Settings shows every section and option, not only the everyday ones.
+   * A view preference: kept across launches, left out of settings exports. */
+  showAdvancedSettings: boolean;
   lastCollectionId: string | null;
   epgZoomPercent: number;
 

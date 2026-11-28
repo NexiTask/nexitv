@@ -7,6 +7,7 @@ export function M3uEditorSettings() {
 
   return (
     <SettingsGroup
+      advanced
       title="Playlist Editor Defaults"
       description="Choose how the dedicated M3U workspace behaves. Source URLs and credentials remain source-specific."
     >

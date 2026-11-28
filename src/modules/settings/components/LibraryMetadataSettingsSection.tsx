@@ -27,6 +27,7 @@ export function LibraryMetadataSettingsSection() {
         description="Control quality indicators and smart stream organization across your library."
       >
         <SettingsRow
+          advanced
           title="Smart Stream Folding"
           description="Consolidate duplicate quality streams (4K, FHD, HD, RAW) of the same live channel into a single entry with automatic quality failover."
         >
@@ -57,6 +58,7 @@ export function LibraryMetadataSettingsSection() {
           />
         </SettingsRow>
         <SettingsRow
+          advanced
           title="Quick Genre Filters"
           description="Show a row of genre chips above the Movies and Series grids. Turn it off to pick genres only inside the Filters panel."
         >
@@ -82,6 +84,7 @@ export function LibraryMetadataSettingsSection() {
           />
         </SettingsRow>
         <SettingsRow
+          advanced
           title="Verified Stream Specs"
           description="Display real resolution & FPS measured directly from native video playback."
           disabled={!settings.badgeVisibility.resolution}
@@ -94,6 +97,7 @@ export function LibraryMetadataSettingsSection() {
           />
         </SettingsRow>
         <SettingsRow
+          advanced
           title="Smart Channel Logo Aspect"
           description="Automatically detect and correct squished 16:9 or 4:3 channel logos forced into square provider files."
         >

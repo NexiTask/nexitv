@@ -142,6 +142,7 @@ export function AppearanceSettingsSection() {
         </SettingsRow>
 
         <SettingsRow
+          advanced
           title="Window Buttons"
           description="Show the minimize, maximize and close buttons in the top corner. Turn off when your window manager handles windows, e.g. a tiling desktop."
         >

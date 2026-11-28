@@ -154,6 +154,16 @@ export const NL_MESSAGES: Record<string, string> = {
   'Search channels...': 'Zenders zoeken...',
   'Search settings...': 'Zoekinstellingen...',
   'Search settings': 'Zoekinstellingen',
+  'Advanced settings': 'Geavanceerde instellingen',
+  'Showing every option': 'Alle opties worden getoond',
+  'Showing everyday options': 'Alleen de belangrijkste opties',
+  'In Advanced settings': 'In geavanceerde instellingen',
+  'Showing Advanced settings for this page.':
+    'Geavanceerde instellingen worden voor deze pagina getoond.',
+  'Keep Advanced settings on': 'Geavanceerde instellingen aan laten',
+  'More options are available in Advanced settings.':
+    'Meer opties vind je in geavanceerde instellingen.',
+  'Show advanced settings': 'Geavanceerde instellingen tonen',
   'Search messages and details': 'Zoek naar berichten en details',
   'Search diagnostic logs': 'Diagnostische logboeken doorzoeken',
   'TMDB poster quality': 'TMDB-posterkwaliteit',

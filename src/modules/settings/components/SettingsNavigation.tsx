@@ -34,11 +34,13 @@ import {
 } from '@/shared/ui/icons';
 import { useSettingsStore } from '../store/useSettingsStore';
 import {
-  filterSettingsSections,
+  searchSettingsSections,
   SETTINGS_NAV_GROUPS,
   SETTINGS_SECTIONS,
+  type SettingsNavItem,
   type SettingsSectionId,
 } from '../lib/settingsNavigation';
+import { SettingsToggle } from './SettingsControls';
 import {
   WorkspaceSidebar,
   WorkspaceSidebarNavItem,
@@ -70,29 +72,84 @@ const SECTION_ICONS: Record<SettingsSectionId, StateIconPair> = {
   about: { line: RiQuestionLine, fill: RiQuestionFill },
 };
 
-interface SettingsNavigationProps {
-  activeSection: SettingsSectionId;
-  onSelect: (section: SettingsSectionId) => void;
+export interface SettingsSelectOptions {
+  /** Show the section's Advanced-only options for this visit. */
+  revealAdvanced?: boolean;
 }
 
-export function SettingsNavigation({ activeSection, onSelect }: SettingsNavigationProps) {
+interface SettingsNavigationProps {
+  activeSection: SettingsSectionId;
+  onSelect: (section: SettingsSectionId, options?: SettingsSelectOptions) => void;
+  /** Advanced settings is on. Undefined outside the Settings page: show all. */
+  showAdvanced?: boolean | undefined;
+  onShowAdvancedChange?: ((show: boolean) => void) | undefined;
+}
+
+interface VisibleNavGroup {
+  id: string;
+  label: string;
+  items: readonly { item: SettingsNavItem; advanced: boolean }[];
+}
+
+export function SettingsNavigation({
+  activeSection,
+  onSelect,
+  showAdvanced = true,
+  onShowAdvancedChange,
+}: SettingsNavigationProps) {
   const { t } = useI18n();
   const isCompact = useMediaQuery(COMPACT_SETTINGS_QUERY);
   const [searchQuery, setSearchQuery] = useState('');
   const sidebarWidth = useSettingsStore((state) => state.sidebarWidth);
   const updateSetting = useSettingsStore((state) => state.updateSetting);
-  const matches = useMemo(() => filterSettingsSections(searchQuery, t), [searchQuery, t]);
-  const matchedIds = useMemo(() => new Set(matches.map((item) => item.id)), [matches]);
+  const matches = useMemo(() => searchSettingsSections(searchQuery, t), [searchQuery, t]);
   const hasSearch = searchQuery.trim().length > 0;
 
-  const visibleGroups = hasSearch
-    ? [{ id: 'search-results', label: 'Search Results', items: matches }]
-    : SETTINGS_NAV_GROUPS;
+  // A section reached through search or a link stays listed while it is open.
+  const isListed = (item: SettingsNavItem) =>
+    showAdvanced || item.tier === 'essential' || item.id === activeSection;
 
-  const handleSelect = (section: SettingsSectionId) => {
-    onSelect(section);
+  const visibleGroups: VisibleNavGroup[] = hasSearch
+    ? [
+        {
+          id: 'search-results',
+          label: 'Search Results',
+          items: matches
+            .filter((match) => showAdvanced || !match.advanced)
+            .map((match) => ({ item: match.item, advanced: false })),
+        },
+        {
+          id: 'advanced-results',
+          label: 'In Advanced settings',
+          items: showAdvanced ? [] : matches.filter((match) => match.advanced),
+        },
+      ]
+    : SETTINGS_NAV_GROUPS.map((group) => ({
+        id: group.id,
+        label: group.label,
+        items: group.items.filter(isListed).map((item) => ({ item, advanced: false })),
+      }));
+
+  const handleSelect = (section: SettingsSectionId, advanced: boolean) => {
+    onSelect(section, advanced ? { revealAdvanced: true } : undefined);
     if (hasSearch) setSearchQuery('');
   };
+
+  const advancedToggle = onShowAdvancedChange && (
+    <div className={styles.advancedToggle}>
+      <span className={styles.advancedToggleCopy}>
+        <span className={styles.advancedToggleLabel}>{t('Advanced settings')}</span>
+        <span className={styles.advancedToggleHint}>
+          {t(showAdvanced ? 'Showing every option' : 'Showing everyday options')}
+        </span>
+      </span>
+      <SettingsToggle
+        label="Advanced settings"
+        checked={showAdvanced}
+        onChange={onShowAdvancedChange}
+      />
+    </div>
+  );
 
   if (isCompact) {
     const activeItem =
@@ -108,12 +165,16 @@ export function SettingsNavigation({ activeSection, onSelect }: SettingsNavigati
           <span className={styles.compactSelectLabel}>{t('Settings section')}</span>
           <Select
             value={activeSection}
-            options={SETTINGS_SECTIONS.map((item) => ({ value: item.id, label: item.label }))}
-            onChange={onSelect}
+            options={SETTINGS_SECTIONS.filter(isListed).map((item) => ({
+              value: item.id,
+              label: item.label,
+            }))}
+            onChange={(section) => onSelect(section)}
             width="100%"
             variant="settings"
             ariaLabel="Settings section"
           />
+          {advancedToggle}
         </div>
       </nav>
     );
@@ -124,6 +185,7 @@ export function SettingsNavigation({ activeSection, onSelect }: SettingsNavigati
       width={sidebarWidth}
       onWidthChange={(width) => updateSetting('sidebarWidth', width)}
       ariaLabel="Settings navigation"
+      footerContent={advancedToggle}
       headerContent={
         <WorkspaceSidebarSearch
           value={searchQuery}
@@ -135,8 +197,7 @@ export function SettingsNavigation({ activeSection, onSelect }: SettingsNavigati
     >
       <nav className={styles.navigation} aria-label={t('Settings sections')}>
         {visibleGroups.map((group) => {
-          const items = group.items.filter((item) => matchedIds.has(item.id));
-          if (items.length === 0) return null;
+          if (group.items.length === 0) return null;
 
           return (
             <section
@@ -148,7 +209,7 @@ export function SettingsNavigation({ activeSection, onSelect }: SettingsNavigati
                 {t(group.label)}
               </h3>
               <div className={styles.groupItems}>
-                {items.map((item) => {
+                {group.items.map(({ item, advanced }) => {
                   const icons = SECTION_ICONS[item.id];
                   const isActive = activeSection === item.id;
                   return (
@@ -157,7 +218,7 @@ export function SettingsNavigation({ activeSection, onSelect }: SettingsNavigati
                       label={item.label}
                       icon={<StateIcon icons={icons} active={isActive} size={16} />}
                       active={isActive}
-                      onClick={() => handleSelect(item.id)}
+                      onClick={() => handleSelect(item.id, advanced)}
                     />
                   );
                 })}
