@@ -16,6 +16,35 @@ beforeEach(() => {
 });
 
 describe('settings store', () => {
+  it('drops the old Watch Next row from a Home layout saved with version 19', async () => {
+    localStorage.setItem(
+      'iptv-settings-storage',
+      JSON.stringify({
+        version: 19,
+        state: {
+          homeSections: [
+            { id: 'watchNext', enabled: true },
+            { id: 'upcoming', enabled: true },
+            { id: 'continueWatching', enabled: true },
+            { id: 'recommendations', enabled: true },
+            { id: 'recentMovies', enabled: false },
+            { id: 'recentSeries', enabled: false },
+            { id: 'popularMovies', enabled: false },
+            { id: 'popularSeries', enabled: false },
+            { id: 'liveChannels', enabled: false },
+          ],
+        },
+      }),
+    );
+
+    await useSettingsStore.persist.rehydrate();
+
+    const ids = useSettingsStore.getState().homeSections.map((section) => section.id);
+    expect(ids).not.toContain('watchNext');
+    expect(ids.filter((id) => id === 'continueWatching')).toHaveLength(1);
+    expect(ids).toHaveLength(8);
+  });
+
   it('adds Recommendations and unifies Watch Next when restoring a Home layout saved with version 15', async () => {
     const savedLayout = [
       { id: 'upcoming', enabled: true },

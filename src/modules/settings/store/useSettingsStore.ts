@@ -777,7 +777,9 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'iptv-settings-storage',
-      version: 19,
+      // 20: saved Home layouts from before Watch Next merged into Continue
+      // Watching still carry a `watchNext` row; migrating sanitizes it away.
+      version: 20,
       migrate: (persistedState, version) => {
         const settings = migrateSettingsState(persistedState);
         if (version < 19) settings.homeSections = migrateLegacyHomeOrder(settings.homeSections);

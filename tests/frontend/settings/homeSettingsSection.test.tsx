@@ -85,12 +85,6 @@ describe('Home layout settings', () => {
     ).toBe(true);
   });
 
-  it('does not offer a visibility toggle for Coming Up, which is controlled elsewhere', () => {
-    render(<HomeSettingsSection />);
-    expect(screen.queryByRole('checkbox', { name: 'Show Coming Up' })).toBeNull();
-    expect(screen.getByText(/Show on Home/)).toBeTruthy();
-  });
-
   it('restores the default order and visibility on reset', async () => {
     const user = userEvent.setup();
     useSettingsStore.setState({
@@ -104,5 +98,33 @@ describe('Home layout settings', () => {
     await user.click(screen.getByRole('button', { name: 'Reset to Default' }));
 
     expect(useSettingsStore.getState().homeSections).toEqual(DEFAULT_HOME_SECTIONS);
+  });
+
+  it('switches the Coming Up row through its Show on Home setting', async () => {
+    const user = userEvent.setup();
+    useSettingsStore.getState().updateSetting('upcomingEnabled', true);
+    render(<HomeSettingsSection />);
+
+    // Its own toggle, not a second Home layout flag that could disagree.
+    expect(screen.queryByRole('checkbox', { name: 'Show Coming Up' })).toBeNull();
+
+    const toggle = screen.getByRole('checkbox', {
+      name: 'Show Coming Up on Home',
+    }) as HTMLInputElement;
+    expect(toggle.checked).toBe(true);
+    await user.click(toggle);
+    expect(useSettingsStore.getState().upcomingHomeEnabled).toBe(false);
+  });
+
+  it('disables the Coming Up row toggle while Coming Up is off', () => {
+    useSettingsStore.getState().updateSetting('upcomingEnabled', false);
+    render(<HomeSettingsSection />);
+
+    const toggle = screen.getByRole('checkbox', {
+      name: 'Show Coming Up on Home',
+    }) as HTMLInputElement;
+    expect(toggle.disabled).toBe(true);
+    expect(toggle.checked).toBe(false);
+    expect(screen.getByText('Turn on Coming Up to show this row.')).toBeTruthy();
   });
 });

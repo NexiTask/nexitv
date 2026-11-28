@@ -154,6 +154,7 @@ export const NL_MESSAGES: Record<string, string> = {
   'Search channels...': 'Zenders zoeken...',
   'Search settings...': 'Zoekinstellingen...',
   'Search settings': 'Zoekinstellingen',
+  'Turn on Coming Up to show this row.': 'Zet Coming Up aan om deze rij te tonen.',
   'Advanced settings': 'Geavanceerde instellingen',
   'In Advanced settings': 'In geavanceerde instellingen',
   'Showing Advanced settings for this page.':
