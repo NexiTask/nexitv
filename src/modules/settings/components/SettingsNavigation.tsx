@@ -137,12 +137,7 @@ export function SettingsNavigation({
 
   const advancedToggle = onShowAdvancedChange && (
     <div className={styles.advancedToggle}>
-      <span className={styles.advancedToggleCopy}>
-        <span className={styles.advancedToggleLabel}>{t('Advanced settings')}</span>
-        <span className={styles.advancedToggleHint}>
-          {t(showAdvanced ? 'Showing every option' : 'Showing everyday options')}
-        </span>
-      </span>
+      <span className={styles.advancedToggleLabel}>{t('Advanced settings')}</span>
       <SettingsToggle
         label="Advanced settings"
         checked={showAdvanced}

@@ -161,8 +161,6 @@ export const DE_MESSAGES: Record<string, string> = {
   'Search settings...': 'Einstellungen durchsuchen...',
   'Search settings': 'Einstellungen durchsuchen',
   'Advanced settings': 'Erweiterte Einstellungen',
-  'Showing every option': 'Alle Optionen werden angezeigt',
-  'Showing everyday options': 'Nur die wichtigsten Optionen',
   'In Advanced settings': 'In den erweiterten Einstellungen',
   'Showing Advanced settings for this page.':
     'Erweiterte Einstellungen werden für diese Seite angezeigt.',
