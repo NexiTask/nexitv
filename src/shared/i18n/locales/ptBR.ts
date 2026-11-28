@@ -156,8 +156,6 @@ export const PT_BR_MESSAGES: Record<string, string> = {
   'Search settings...': 'Configurações de pesquisa...',
   'Search settings': 'Configurações de pesquisa',
   'Advanced settings': 'Configurações avançadas',
-  'Showing every option': 'Mostrando todas as opções',
-  'Showing everyday options': 'Mostrando as opções do dia a dia',
   'In Advanced settings': 'Em Configurações avançadas',
   'Showing Advanced settings for this page.': 'Mostrando as configurações avançadas nesta página.',
   'Keep Advanced settings on': 'Manter as configurações avançadas ativadas',

@@ -155,8 +155,6 @@ export const NL_MESSAGES: Record<string, string> = {
   'Search settings...': 'Zoekinstellingen...',
   'Search settings': 'Zoekinstellingen',
   'Advanced settings': 'Geavanceerde instellingen',
-  'Showing every option': 'Alle opties worden getoond',
-  'Showing everyday options': 'Alleen de belangrijkste opties',
   'In Advanced settings': 'In geavanceerde instellingen',
   'Showing Advanced settings for this page.':
     'Geavanceerde instellingen worden voor deze pagina getoond.',

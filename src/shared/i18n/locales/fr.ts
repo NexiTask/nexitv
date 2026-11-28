@@ -158,8 +158,6 @@ export const FR_MESSAGES: Record<string, string> = {
   'Search settings...': 'Paramètres de recherche...',
   'Search settings': 'Paramètres de recherche',
   'Advanced settings': 'Paramètres avancés',
-  'Showing every option': 'Toutes les options sont affichées',
-  'Showing everyday options': 'Options courantes affichées',
   'In Advanced settings': 'Dans les paramètres avancés',
   'Showing Advanced settings for this page.':
     'Les paramètres avancés sont affichés pour cette page.',
