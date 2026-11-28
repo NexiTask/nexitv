@@ -7,6 +7,7 @@ import { LiveTvViewToggle } from '@/modules/catalog/components/LiveTvViewToggle'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Sidebar } from '@/app/shell/Sidebar';
 import { useDownloadStore } from '@/modules/downloads/store/useDownloadStore';
+import { usePlayerStore } from '@/modules/playback/store/usePlayerStore';
 import { useSettingsStore } from '@/modules/settings/store/useSettingsStore';
 import {
   trackDataActivity,
@@ -286,6 +287,45 @@ describe('Sidebar', () => {
       ).disabled,
     ).toBe(true);
     expect(useSettingsStore.getState().sidebarCollapsed).toBe(false);
+  });
+
+  it('reserves top clearance above the logo for macOS traffic lights only when shown', () => {
+    const originalUserAgent = navigator.userAgent;
+    const setUserAgent = (value: string) =>
+      Object.defineProperty(navigator, 'userAgent', { value, configurable: true });
+    try {
+      useSettingsStore.setState({ showWindowControls: true });
+      usePlayerStore.setState({ isFullscreen: false });
+
+      setUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)');
+      const { rerender } = renderSidebar();
+      const sidebar = () => screen.getByRole('complementary', { name: 'Primary navigation' });
+      expect(sidebar().getAttribute('data-mac-window-chrome')).toBe('true');
+
+      act(() => usePlayerStore.setState({ isFullscreen: true }));
+      expect(sidebar().getAttribute('data-mac-window-chrome')).toBeNull();
+
+      act(() => {
+        usePlayerStore.setState({ isFullscreen: false });
+        useSettingsStore.setState({ showWindowControls: false });
+      });
+      expect(sidebar().getAttribute('data-mac-window-chrome')).toBeNull();
+
+      setUserAgent('Mozilla/5.0 (X11; Linux x86_64)');
+      act(() => useSettingsStore.setState({ showWindowControls: true }));
+      rerender(
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter initialEntries={['/']}>
+            <Sidebar />
+          </MemoryRouter>
+        </QueryClientProvider>,
+      );
+      expect(sidebar().getAttribute('data-mac-window-chrome')).toBeNull();
+    } finally {
+      setUserAgent(originalUserAgent);
+      usePlayerStore.setState({ isFullscreen: false });
+      useSettingsStore.setState({ showWindowControls: true });
+    }
   });
 });
 

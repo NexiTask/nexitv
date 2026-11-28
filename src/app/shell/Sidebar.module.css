@@ -21,6 +21,12 @@
   flex-shrink: 0;
 }
 
+/* macOS traffic lights sit top-left over the sidebar; clear them so the
+   wordmark (and collapsed initial) align with the main content top inset. */
+.sidebar.macWindowChrome .dragArea {
+  height: var(--window-chrome-height);
+}
+
 .content {
   flex: 1;
   min-height: 0;
