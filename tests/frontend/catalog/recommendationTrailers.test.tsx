@@ -18,6 +18,7 @@ vi.mock('@/platform/desktop', () => ({
 }));
 
 vi.mock('@/modules/metadata/public/hooks/useTmdbDetailsEnrichment', () => ({
+  usePrefetchTmdbDetailEnrichment: () => {},
   useTmdbDetailEnrichment: (_mediaType: string, { title }: { title: string }) => ({
     details: {
       backdropUrl: `https://images.example.test/${encodeURIComponent(title)}.jpg`,
@@ -73,7 +74,7 @@ it('plays one muted trailer in view, switches series and stops outside the viewp
   const scrollIntoView = vi.spyOn(Element.prototype, 'scrollIntoView');
   const frame = () => document.querySelector('iframe');
   const reportPlayerEvent = (data: string) => {
-    Object.defineProperty(frame()!, 'contentWindow', { value: window });
+    Object.defineProperty(frame()!, 'contentWindow', { value: window, configurable: true });
     act(() => {
       window.dispatchEvent(
         new MessageEvent('message', {
@@ -114,6 +115,12 @@ it('plays one muted trailer in view, switches series and stops outside the viewp
 
   const page = screen.getByTestId('recommendations-page');
   const poster = screen.getByRole('button', { name: 'Fargo' });
+  const initialFrame = frame()!;
+  const postMessage = vi.fn();
+  Object.defineProperty(initialFrame, 'contentWindow', {
+    value: { postMessage },
+    configurable: true,
+  });
   page.scrollTop = 180;
   poster.focus();
   fireEvent.click(poster);
@@ -121,10 +128,18 @@ it('plays one muted trailer in view, switches series and stops outside the viewp
   expect(screen.getByTestId('recommendations-page')).toBe(page);
   expect(page.scrollTop).toBe(180);
   expect(document.activeElement).toBe(poster);
-  expect(frame()).toBeNull();
-  setVisible(0.75);
-  await waitFor(() => expect(frame()?.getAttribute('src')).toContain(ids.Fargo));
+  // Switching between two trailers reuses the warm iframe via postMessage instead
+  // of unmounting/recreating the WebKitGTK media pipeline or re-querying the endpoint.
+  await waitFor(() =>
+    expect(postMessage).toHaveBeenCalledWith(
+      { type: 'nexitv:load', id: ids.Fargo },
+      'http://127.0.0.1:12345',
+    ),
+  );
+  expect(frame()).toBe(initialFrame);
+  expect(frame()?.getAttribute('data-video-id')).toBe(ids.Fargo);
   expect(document.querySelectorAll('iframe')).toHaveLength(1);
+  expect(endpoint).toHaveBeenCalledTimes(1);
 
   setVisible(0);
   expect(frame()).toBeNull();

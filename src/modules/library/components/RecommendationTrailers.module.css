@@ -127,6 +127,31 @@
   border: 0;
 }
 
+.stageFrameHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.stageLoading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  color: var(--text-primary);
+}
+
+.stageSpinner {
+  animation: stageSpin var(--duration-loop-normal) linear infinite;
+}
+
+@keyframes stageSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .backdrop {
   object-fit: cover;
 }
