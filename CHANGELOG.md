@@ -8,12 +8,23 @@ for tagged releases.
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-11-29
+
 ### Changed
 
 - Settings opens in a simpler view with the everyday options. An Advanced
   settings switch at the bottom of the settings sidebar shows every section and
   option, and NexiTV remembers the choice. Search still finds hidden options and
   opens them for that visit.
+- Watch Next and Continue Watching are now one Continue Watching row on Home.
+- The Coming Up row in Home Layout has its own switch, matching the other rows.
+
+### Fixed
+
+- Switching between trailers no longer hangs; trailers start faster.
+- On macOS, the sidebar logo no longer sits under the window buttons.
+- Home Layout no longer shows an empty, unnamed row for profiles that had the
+  old Watch Next row.
 
 ## [0.2.2] - 2026-11-27
 
