@@ -74,7 +74,7 @@ cargo:Apache-2.0 OR MIT
 - muda@0.20.0
 - multiversion_no_op@1.0.0
 - parking@2.2.1
-- pin-project-lite@0.2.17
+- pin-project-lite@0.2.19
 - polling@3.11.0
 - portable-atomic-util@0.2.7
 - portable-atomic@1.15.0

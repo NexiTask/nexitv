@@ -8,7 +8,9 @@ for tagged releases.
 
 ## [Unreleased]
 
-## [0.2.4] - 2026-12-03
+## [0.2.5] - 2026-12-03
+
+Version 0.2.4 was tagged but never published; its changes are included here.
 
 ### Fixed
 
