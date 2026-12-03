@@ -218,6 +218,8 @@ interface LibraryState {
   toggleSavedItem: (item: MediaItem) => void;
   isSavedItem: (item: MediaItem) => boolean;
   saveStartedTitle: (item: MediaItem) => void;
+  /** Adds the year and IMDb facts that saved titles lack, matched by id. */
+  fillSavedDetails: (catalogItems: readonly MediaItem[]) => void;
   addFavorite: (item: MediaItem) => void;
   removeFavorite: (id: string) => void;
   isFavorite: (id: string) => boolean;
@@ -505,6 +507,27 @@ export const useLibraryStore = create<LibraryState>()(
         set((state) => {
           const savedItems = withSavedTitle(state, item);
           return savedItems === state.savedItems ? state : { savedItems };
+        }),
+
+      fillSavedDetails: (catalogItems) =>
+        set((state) => {
+          const byId = new Map(catalogItems.map((item) => [item.id, item]));
+          let changed = false;
+          const savedItems = state.savedItems.map((item) => {
+            const found = byId.get(item.id);
+            const year = item.year ? undefined : found?.year;
+            const imdbId = item.imdbId ? undefined : found?.imdbId;
+            if (!year && !imdbId) return item;
+            changed = true;
+            return {
+              ...item,
+              ...(year ? { year } : {}),
+              ...(imdbId
+                ? { imdbId, imdbRating: found?.imdbRating, imdbVotes: found?.imdbVotes }
+                : {}),
+            };
+          });
+          return changed ? { savedItems } : state;
         }),
 
       addFavorite: (item) => {
