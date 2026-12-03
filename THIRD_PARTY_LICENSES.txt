@@ -1286,8 +1286,8 @@ npm:MIT
 - react-is@17.0.2
 - react-is@18.3.1
 - react-is@19.2.8
-- react-router-dom@7.18.4
-- react-router@7.18.4
+- react-router-dom@7.18.7
+- react-router@7.18.7
 - react@19.3.1
 - read-pkg-up@10.1.0
 - read-pkg@8.1.0
@@ -1310,7 +1310,7 @@ npm:MIT
 - safer-buffer@2.1.2
 - scheduler@0.28.0
 - serialize-error@12.0.0
-- set-cookie-parser@2.7.2
+- set-cookie-parser@2.7.3
 - setimmediate@1.0.5
 - shebang-command@2.0.0
 - shebang-regex@3.0.0
@@ -2355,7 +2355,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
 
 SHA-256: 1798ebfcb7e5db7076851eb61f3101d8117be2dc0408688bd90b842c4f16f3fb
 Used by:
-- npm:set-cookie-parser@2.7.2 (LICENSE)
+- npm:set-cookie-parser@2.7.3 (LICENSE)
 
 The MIT License (MIT)
 
@@ -13024,8 +13024,8 @@ THE SOFTWARE.
 
 SHA-256: 9bd42e9ab2f84a397e8efd7ba4feedd4956198c0ff6ea6f886fd47fcf8e53df2
 Used by:
-- npm:react-router-dom@7.18.4 (LICENSE.md)
-- npm:react-router@7.18.4 (LICENSE.md)
+- npm:react-router-dom@7.18.7 (LICENSE.md)
+- npm:react-router@7.18.7 (LICENSE.md)
 
 MIT License
 
