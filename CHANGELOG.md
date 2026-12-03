@@ -8,10 +8,16 @@ for tagged releases.
 
 ## [Unreleased]
 
+## [0.2.4] - 2026-12-03
+
 ### Fixed
 
 - Saved no longer shows a series twice when playing another provider version
   added it. Titles already saved this way are grouped too.
+
+### Security
+
+- Updated React Router to 7.18.7, which fixes two published advisories.
 
 ## [0.2.3] - 2026-11-29
 
