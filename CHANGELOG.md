@@ -8,6 +8,11 @@ for tagged releases.
 
 ## [Unreleased]
 
+### Fixed
+
+- Saved no longer shows a series twice when playing another provider version
+  added it. Titles already saved this way are grouped too.
+
 ## [0.2.3] - 2026-11-29
 
 ### Changed

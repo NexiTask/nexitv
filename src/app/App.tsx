@@ -10,6 +10,7 @@ import { ToastContainer } from '@/shared/ui/ToastContainer';
 import { useDownloadEvents } from '@/modules/downloads/hooks/useDownloadEvents';
 import { useCatalogFacetBuilds } from '@/modules/catalog/data/useIndexedCatalog';
 import { useSeriesWatchedMigration } from '@/modules/catalog/data/useSeriesWatchedMigration';
+import { useSavedTitleDetails } from '@/modules/library/data/useSavedTitleDetails';
 import { useImdbRefreshEvents } from '@/modules/metadata/public/hooks/useImdbRefreshEvents';
 import { usePlayerContextMenus } from '@/modules/playback/hooks/usePlayerContextMenus';
 import { usePlayerStore } from '@/modules/playback/store/usePlayerStore';
@@ -76,6 +77,7 @@ function AppShell() {
   useDownloadEvents();
   useCatalogFacetBuilds();
   useSeriesWatchedMigration();
+  useSavedTitleDetails();
   useImdbRefreshEvents();
   useInterfaceZoom();
   useAppearanceSynchronization();
